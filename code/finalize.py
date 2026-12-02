@@ -68,7 +68,8 @@ md = md.replace("Group # (to be assigned) — NetID jc152",
 md = md.replace('author: "Group # (to be assigned) — NetID jc152"',
                 'author: "Group {0} — NetID jc152"'.format(group or "#"))
 md = md.replace("(Fill in with the real names and adjust to what each member actually did.)",
-                "All members reviewed the final report and the 6-minute video before submission.")
+                "All members reviewed the final report; the 6-minute video is recorded separately "
+                "(see video_script) and is not part of this document.")
 
 out_md = os.path.join(ROOT, "build", "report", f"group{TAG}.md")
 open(out_md, "w", encoding="utf-8").write(md)

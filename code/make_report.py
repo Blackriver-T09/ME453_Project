@@ -187,7 +187,7 @@ group C).
 | `power_mean` | Mean power over the main-weld segment (W) | Average energy delivered to the interface |
 | `power_peak` | Maximum power over the segment (W) | Coupling strength at the beginning of the weld, when the interface softens |
 | `power_std` | Standard deviation of the power over the segment (W) | Process stability: a poorly bonded interface gives a more erratic power trace |
-| `power_slope` | Slope of a straight line fitted to power vs time over the segment (W/s) | Rate at which the power decays, related to how quickly the interface heats and softens |
+| `power_slope` | Slope of a straight line fitted to the power over the whole main-weld segment (W/s) | Linear trend of the power. All 69 fits are positive, because the initial rise dominates the segment, so this is a trend measure and **not** a decay rate |
 
 The choice was guided by the physics of the process: the weld energy (proportional to mean power × time,
 and the weld time is constant) fixes how much heat reaches the interface, the peak describes
@@ -207,11 +207,21 @@ counted twice).
 | Feature | Definition | Relevance to quality |
 |---|---|---|
 | `f1`, `a1` | Frequency (Hz) and amplitude (N) of the 1st peak | Amplitude of the 20 kHz tool vibration transmitted through the joint; a well-bonded interface transmits the vibration differently from a cold or over-welded one |
-| `f2`, `a2` | Frequency (Hz) and amplitude (N) of the 2nd peak | Harmonic/sub-harmonic content (≈40 kHz harmonic and a ≈10 kHz sub-harmonic produced by amplitude modulation), sensitive to non-linear contact behaviour |
+| `f2`, `a2` | Frequency (Hz) and amplitude (N) of the 2nd peak | Harmonic content (≈40 kHz harmonic of the drive; a ≈10 kHz component appears in one run), sensitive to non-linear contact behaviour |
 
-The dominant peak is at 19.96–20.06 kHz, i.e. the drive frequency of the transducer; the
-second peak is either the 40 kHz harmonic or a 10 kHz sub-harmonic that becomes dominant for
-some of the 75 psi runs.
+The first peak is the drive frequency of the transducer: 68 of the 69 runs give 19.4–20.1 kHz,
+and one run (run 67) gives 10.02 kHz. The second peak is either the ≈40 kHz harmonic or, in a few
+of the 75 psi runs, the ≈10 kHz component. The spectrum alone is not enough to explain *why* the
+10 kHz content appears (amplitude modulation of the tool vibration is one possible mechanism), so
+we report it as an observed feature rather than a diagnosis.
+
+**Amplitude calibration.** The spectrum is computed on a Hann-windowed segment and scaled by
+2/N, so `a1` and `a2` are *windowed-spectrum amplitudes*: they are lower than the physical peak
+amplitude of the tone by the coherent gain of the window (≈0.5 for Hann). Compensating for it
+would roughly double `a1`/`a2`; the Fisher ranking, the selected features and the
+accept/reject counts are unaffected because they are invariant to a common scale factor. We keep
+the uncalibrated definition and name it explicitly rather than implying a calibration we did not
+perform.
 
 ## 3.4 Part 3c — Feature selection with Fisher's ratio
 
@@ -226,10 +236,11 @@ features maximising FR1 + FR2 were selected.
                fisher_rows()) + r"""
 
 Selected: **`a1`**, **`power_peak`** and **`power_std`** (FR1 + FR2 = 10.30, 8.59 and 7.84).
-All three are strongly correlated with the welding pressure (for instance r(`a1`, pressure) =
-0.956, r(`power_peak`, `power_std`) = 0.991), which is physically expected: the pressure sets
-the energy input, and the energy input sets both the power level and the vibration amplitude
-transmitted through the joint.
+All three are strongly correlated with the welding pressure (r = 0.956 for `a1`, 0.976 for
+`power_peak`, 0.986 for `power_std`; `power_peak` and `power_std` correlate at 0.991), which is
+physically expected: the pressure sets the energy input, and the energy input sets both the power
+level and the vibration amplitude transmitted through the joint. Part 3e therefore states its
+conclusions for this pressure range (10–75 psi) rather than as a general law.
 
 ![3D scatter of the three selected features.](figs/p3c_3d.png){width=70%}
 
@@ -263,27 +274,38 @@ estimate of $s$ comes from only 32 parts, the limits are themselves uncertain by
 
 ![Histograms of the three classes for the three selected features, with the Good-class 3σ limits (dashed).](figs/p3d_hist.png){width=100%}
 
-**Discussion.** Because the limits are derived from the Good class itself, none of the 32 good
-parts is flagged (false-alarm rate 0 % by construction). The misdetection rate ranges from
-37.8 % (`power_std`) to 64.9 % (`power_peak`). The missed parts are not random: they are the
-*boundary* runs. Breaking the misdetection down by class,
+```{=latex}
+\newpage
+```
 
-| Feature | Cold inside limits | Excessive inside limits | Good inside limits |
-|---|---|---|---|
-| `a1` | 2 / 21 | 14 / 16 | 32 / 32 |
-| `power_peak` | 2 / 21 | 11 / 16 | 32 / 32 |
-| `power_std` | 13 / 21 | 10 / 16 | 32 / 32 |
+**Discussion.** The misdetection rate (bad welds accepted by the rule) ranges from 35.1 %
+(`power_peak`) to 62.2 % (`power_std`), and the three features fail on *different* parts:
 
-shows that cold welds are almost always detected (only the two 30 psi cold runs hide inside the
-good band), whereas excessive welds at 60 psi are almost never detected by `a1`, because their
-amplitude coincides with that of the good 60–75 psi parts.
+| Feature | Cold accepted (missed) | Excessive accepted (missed) | Misdetection | False alarm |
+|---|---|---|---|---|
+| `a1` | 2 / 21 | 14 / 16 | 16 / 37 = 43.2 % | 0 / 32 |
+| `power_peak` | 2 / 21 | 11 / 16 | 13 / 37 = 35.1 % | 0 / 32 |
+| `power_std` | 13 / 21 | 10 / 16 | 23 / 37 = 62.2 % | 0 / 32 |
+
+`a1` and `power_peak` catch almost every cold weld (2/21 missed, both at 30 psi) but accept two
+thirds of the excessive welds, whose amplitude overlaps the good 60–75 psi welds. `power_std`
+does the opposite: it catches 11/16 excessive welds but accepts 13/21 cold welds — including
+**all ten of the 20 psi cold welds**. No single feature is uniformly better, which is why the
+sensor discussion in Part 3e has to look at both the Fisher ranking and the accept/reject
+behaviour.
+
+The 0 % false-alarm column deserves a caveat: the limits are fitted on the same 32 good welds, so
+the zero is partially self-fulfilling. A leave-one-out check (fit the limits on 31 good welds,
+test the held-out one) keeps 0 % for `a1` but flags the 75 psi good weld (run 65) for
+`power_peak` (4656 W > UCL 4503 W) and for `power_std` (1007 > UCL 974).
 
 To separate the behaviour of the *rule* from the behaviour of the *data*, a multivariate
 Hotelling $T^2$ chart was also built on the same three features (Good-class mean and
 covariance, 99.73 % limit $\chi^2_{3,0.9973}=14.16$). It flags 19/21 cold and 4/16 excessive
-welds and no good weld, i.e. a misdetection rate of 37.8 % — exactly the value obtained with
-`power_std` alone. Combining the features does not recover the overlap, so the limitation is
-the information content of the signals, not the form of the limit. The reason is visible in the
+welds and no good weld, i.e. a misdetection rate of **37.8 %**. That is *worse* than the best
+single feature (`power_peak`, 35.1 %) and better than `a1` (43.2 %), so combining the three
+correlated features buys nothing here: the limitation is the information content of the signals,
+not the form of the limit. The reason is visible in the
 pressure distribution of the classes:
 
 | Pressure [psi] | 10 | 20 | 30 | 40 | 50 | 60 | 75 |
@@ -306,17 +328,27 @@ pressure level, which is exactly the type of model studied in Part 4.
 | Power | `power_peak` / `power_std` / `power_mean` / `power_slope` | 8.59 / 7.84 / 7.79 / 4.80 |
 | Force | `a1` / `f1` / `f2` / `a2` | 10.30 / 2.64 / 0.74 / 0.54 |
 
-The **power signal is the more useful sensor for quality monitoring**. Three of its four
-time-domain features reach FR1 + FR2 > 5, whereas for the force signal only the amplitude of
-the first peak is informative; the peak *frequencies* carry almost no class information
-(F < 3) because the vibration frequency is locked to the resonance of the transducer and does
-not change with the quality of the joint. The power is also the quantity that is physically
-coupled to the bond: it is the electrical power converted into friction and plastic
-deformation at the interface, while the force signal is dominated by the clamping system.
-The best single monitoring limit is on a power feature (`power_std`, 37.8 % misdetection
-versus 56.8 % for `a1`). The force signal is nevertheless worth keeping: `a1` is the single
-most discriminative feature (FR1 + FR2 = 10.30), so the recommended set-up uses the power
-features as the primary monitoring signal with `a1` as a complementary indicator.
+The **power signal is the more useful sensor for quality monitoring**, but the evidence has to
+be stated carefully, because the two criteria do not agree.
+
+* *Feature-level separability.* Three of the four power features reach FR1 + FR2 > 5
+  (8.59, 7.84, 7.79). For the force signal only the amplitude `a1` is informative (10.30 — the
+  single highest value in the table); its peak *frequencies* carry almost no class information
+  (F < 3) because the vibration frequency is locked to the transducer resonance and does not
+  change with the quality of the joint.
+* *Accept/reject behaviour.* With ±3σ limits the lowest misdetection is on a power feature
+  (`power_peak`, 35.1 %), then `a1` (43.2 %), then `power_std` (62.2 %). So the power is better
+  "on average" (three usable features, best single limit), while the force is represented by one
+  very strong but solitary amplitude feature.
+
+The physical argument points the same way: the power is the electrical energy converted into
+friction and plastic deformation at the interface, whereas the force signal is dominated by the
+clamping system. Two restrictions apply. First, all three selected features correlate with the
+pressure at 0.956–0.986, so they are largely pressure proxies and the conclusion holds for this
+10–75 psi window, not for arbitrary welding conditions. Second, `power_std` is not a good
+stand-alone monitoring feature: it accepts all ten 20 psi cold welds. The recommended set-up is
+therefore `power_peak` and `a1` as the primary monitoring pair, with `power_std` used only in
+combination with the others.
 
 # 4. Part 4 — Machine learning
 
@@ -324,9 +356,10 @@ features as the primary monitoring signal with `a1` as a complementary indicator
 
 **Source.** UCI Machine Learning Repository, *Steel Plates Faults* data set
 (<https://archive.ics.uci.edu/dataset/198/steel+plates+faults>), downloaded on 2026-11-03 from
-the public UCI archive and stored in `data/part4/` (`Faults.NNA`, `Faults27x7_var`). The data are
-publicly released for research, so no further permission is required; the repository asks that
-the associated publication be cited.
+the public UCI archive and stored in `data/part4/` (`Faults.NNA`, `Faults27x7_var`). The data
+set is published under **CC BY 4.0**, so reuse with attribution is permitted; we cite it as
+M. Buscema, S. Terzi and W. Tastle, *Steel Plates Faults*, UCI Machine Learning Repository,
+2010, doi:10.24432/C5J590.
 
 **Process.** The data come from a hot-rolled steel-plate production line. Every plate leaving
 the mill is inspected by an automatic vision system: the surface image is segmented into
@@ -334,15 +367,19 @@ defect regions and 27 geometric/luminometric descriptors of each region are comp
 box (X/Y minimum and maximum), area in pixels, perimeters, sums and extrema of luminosity,
 length of the conveyer, steel type (A300/A400), plate thickness and nine shape indices
 (edges, empty, square, outside, orientation, luminosity, sigmoid of areas, log areas, log
-X/Y indices). There are 1941 defective plates in the data set.
+X/Y indices). The data set contains **1941 defect records** — one record per detected defect
+region. The public documentation does not say how many distinct plates these records come from,
+so we avoid calling them "plates" in the results, and our unit of analysis is the defect record.
 
 **Features and labels.** The 27 columns of `Faults.NNA` are the features; the last seven
-columns are a one-hot encoding of the quality label assigned by the human inspectors, i.e. the
-class of surface defect: `Pastry` (158), `Z_Scratch` (190), `K_Scatch` (391), `Stains` (72),
-`Dirtiness` (55), `Bumps` (402) and `Other_Faults` (673). The label therefore records *which
-kind of defect* was found, as judged visually by the inspection staff; the classes are
-strongly unbalanced (55 to 673 samples) and `Other_Faults` is by construction a catch-all
-class, which limits the accuracy that can be expected.
+columns are a one-hot encoding of the defect class: `Pastry` (158), `Z_Scratch` (190),
+`K_Scatch` (391), `Stains` (72), `Dirtiness` (55), `Bumps` (402) and `Other_Faults` (673). Each
+record carries exactly one label. **What we could not establish:** the public documentation does
+not state *how* the labels were produced (whether by human visual inspection, by an automatic
+classifier, or by both), nor who assigned them. The labels are therefore treated as given
+ground truth for the learning task, and the strongest statement we make about them is that
+`Other_Faults` is a heterogeneous catch-all class. The classes are strongly unbalanced (55 to
+673 records), which also limits the accuracy that can be expected.
 
 ## 4.2 Train/test splitting
 
@@ -366,10 +403,20 @@ no information from the test set leaks into the choices.
    dropped when its absolute Pearson correlation with an already-retained feature exceeds 0.9.
    This removes redundant descriptors of the same size effect (`Pixels_Areas`, `LogOfAreas`,
    `X_Perimeter`, `Sum_of_Luminosity`, …) and one of the two complementary steel-type
-   indicators. 27 → **21 features**.
-3. *Choice of k.* The number of features finally used is chosen by 5-fold cross-validation,
-   inside a `Pipeline`, for every classifier separately (the assignment allows different
+   indicators; on the full training set 27 → **21 features**.
+3. *Choice of k.* The number of features finally used (`k`, or "all" of the pruned set) is chosen
+   by 5-fold cross-validation, for every classifier separately (the assignment allows different
    subsets per classifier).
+
+**Where the selection is fitted.** Steps 1–2 are implemented as a small transformer
+(`CorrPrune`) that lives *inside* the scikit-learn `Pipeline`, so the F ranking and the pruning
+are recomputed from scratch in every cross-validation fold, and again when the final model is
+refitted on the whole training set. This matters: an earlier version of this analysis ranked the
+features once on the complete training set and then cross-validated, which lets the validation
+folds influence the selected columns. With the transformer inside the pipeline that path is
+closed — in 3 of the 5 folds the retained column set differs from the one obtained on the full
+training set, so the leakage was real and not just theoretical. The test set never took part in
+either version.
 
 **Justification.** A filter method was preferred to a wrapper because with 1941 samples and 27
 features a wrapper search is much more expensive and much more prone to overfitting the
@@ -405,20 +452,27 @@ features were searched jointly with `GridSearchCV` (5-fold stratified CV, accura
 
 | Classifier | Best k | Best hyper-parameters | CV accuracy | Test accuracy | Test macro-F1 |
 |---|---|---|---|---|---|
-| SVM (RBF) | 21 | C = 30, γ = 0.02 | 0.7401 | **0.7719** | **0.8016** |
-| KNN | 21 | k = 5, distance weights | 0.7239 | 0.7358 | 0.7681 |
-| CART | 15 | depth = 9, leaf = 3 | 0.7055 | 0.7067 | 0.7193 |
+| SVM (RBF) | all (21) | C = 30, γ = 0.02 | 0.7415 | **0.7719** | **0.8016** |
+| KNN | all (21) | k = 5, distance weights | 0.7239 | 0.7358 | 0.7681 |
+| CART | 15 | depth = unlimited, leaf = 3 | 0.7077 | 0.7015 | 0.7104 |
+
+"all" means "keep every feature that survived the in-fold correlation pruning" (21 columns on the
+full training set): SVM and KNN both end up there, CART stops at k = 15. The cross-validation
+curves in Fig. 4 flatten from k ≈ 18, so the selected option is the flat end of the curve rather
+than a lucky single k. CART's optimum sits on a plateau — with `min_samples_leaf = 3`, depths
+from 9 to unlimited score within 0.004 CV accuracy — so its test accuracy is the least stable of
+the three numbers in this table.
 
 ## 4.5 Part 4c — Performance evaluation and recommendation
 
-![Confusion matrices on the test set (583 plates).](figs/p4_confusion.png){width=100%}
+![Confusion matrices on the test set (583 defect records).](figs/p4_confusion.png){width=100%}
 
 ![Per-class F1 scores of the three classifiers.](figs/p4_f1.png){width=80%}
 
 **Reading the confusion matrices.** All three models handle `K_Scatch`, `Stains` and
 `Z_Scratch` well (F1 ≈ 0.85–0.95 for the SVM). The errors are concentrated in
 `Other_Faults` ↔ `Bumps` and `Pastry` ↔ `Other_Faults`: the catch-all class absorbs
-`Bumps`-like defects, and `Pastry` (only 47 test plates) is frequently predicted as
+`Bumps`-like defects, and `Pastry` (only 47 test records) is frequently predicted as
 `Other_Faults`. This is a labelling problem as much as a modelling problem — the boundary
 between "some other fault" and a specific fault is a human judgement, so no classifier can
 recover it from the 27 image features.
@@ -430,21 +484,24 @@ k = 5 neighbours and grows for very small and very large k (variance vs bias); f
 error keeps decreasing up to depth ≈ 9–12 and then stops improving, and shallow trees
 underfit badly.
 
-**Best combination: SVM (RBF, C = 30, γ = 0.02) on the 21 correlation-pruned features**, with
-77.2 % accuracy and 0.80 macro-F1 on the held-out test set. KNN is 3.6 points behind in
-accuracy but needs no training and is a good on-line baseline; the single CART tree is 6.5
-points behind and is only worth keeping for its interpretability (it shows that
-`Log_X_Index` alone accounts for 28 % of the impurity reduction, followed by
-`Steel_Plate_Thickness` 12 %, `TypeOfSteel_A300` 10 % and `Pixels_Areas` 9 %). For deployment the SVM on 21 features is therefore recommended.
+**Best combination: SVM (RBF, C = 30, γ = 0.02) on all 21 pruned features**, with 77.2 %
+accuracy and 0.80 macro-F1 on the held-out test set. KNN is 3.6 points behind in accuracy but
+needs no training and is a good on-line baseline; the single CART tree is 7.0 points behind and is
+only worth keeping for its interpretability — it puts 28 % of the impurity reduction on
+`Log_X_Index`, then `Steel_Plate_Thickness` 12 %, `TypeOfSteel_A300` 10 % and `Pixels_Areas` 9 %.
+For deployment the SVM on the 21 features is therefore recommended.
 
-**How large is the difference?** The fold-to-fold standard deviation of the SVM cross-validation
-accuracy is 4.4 points (folds: 0.658, 0.761, 0.787, 0.757, 0.738), so gaps of one or two points
-must not be over-interpreted: the SVM–KNN gap (1.6 CV points) is well inside that spread, while
-the SVM–CART gap (3.5 CV points) is of the same order. The honest statement is therefore that
-the SVM is the best of the three, but that KNN is statistically indistinguishable from it on
-this data set, whereas the single tree is consistently behind.
+**Is the SVM–KNN gap real?** A fold-to-fold comparison of cross-validation accuracy is not a valid
+test — the folds are not independent samples of the *difference*. We therefore compare the two
+models on the same 583 test records with an exact McNemar test: 52 records are classified
+correctly by the SVM only and 31 by the KNN only, which gives p = 0.028. The SVM leads by
+**3.60 percentage points** on this split and the advantage is statistically significant at the
+5 % level. The honest caveat is narrower than "the models are indistinguishable": the gap is
+significant on this test split, but with 583 records a difference of this size is not
+established robustly enough to promise it on another line.
 
-**Limitations.** (i) The `Other_Faults` / `Bumps` confusion is intrinsic to the labels.
+**Limitations.** (i) The `Other_Faults` / `Bumps` confusion is intrinsic to the labels, and the
+labelling procedure itself is undocumented (Section 4.1).
 (ii) The data come from one production line and one steel family, so the classifier should be
 re-validated before being transferred to another line. (iii) The data set has no "good plate"
 class, so the task is *defect-type classification*, not pass/fail detection: a reject/accept
@@ -478,10 +535,11 @@ system would additionally need a one-class model or a labelled good sample.
    The analysis keeps the labels as given (it is not our task to correct the instructor's
    data), but this pair necessarily acts as noise in every classifier of Part 3 and is a
    plausible part of the residual overlap of the histograms in Fig. 3.
-3. **Peak frequencies.** The first spectral peak is the 20 kHz drive frequency in 65 of the 69
-   runs; in one run (run 67) the 10 kHz sub-harmonic is larger, and the second peak is
-   therefore the 20 kHz component there. This is a genuine property of the signal (amplitude
-   modulation of the tool vibration) and not an artefact of the peak-picking rule.
+3. **Peak frequencies.** The first spectral peak is the drive frequency (19.4–20.1 kHz) in 68 of
+   the 69 runs; the remaining run (run 67) has its first peak at 10.02 kHz, so its second peak is
+   the 20 kHz component. This is a property of the recorded signal, not of the peak-picking rule,
+   but the spectrum alone does not establish its cause; amplitude modulation of the tool vibration
+   is a plausible mechanism, not a verified one.
 
 # Appendix C — Sensitivity of the segmentation thresholds
 
@@ -496,11 +554,14 @@ the extracted segment lengths re-measured on all 69 runs:
 | 10 % | 0.262 / 0.270 / 0.276 | 0.20 | 0.223 / 0.293 / 0.303 |
 | 20 % | 0.256 / 0.263 / 0.272 | 0.30 | 0.155 / 0.283 / 0.298 |
 
-For the power signal any threshold in 2–20 % changes the segment length by less than 2 %,
-because the power plateau is flat. For the force signal the threshold must stay at or below
-about 0.15: at 0.30 the envelope of the weakest run falls below the threshold and the detected
-segment collapses to 0.155 s, so 0.15 is the largest value that still captures the whole weld
-with a comfortable margin.
+For the power signal the segment length shrinks monotonically with the threshold, because the
+threshold trims a growing part of the power ramp-up: relative to the 2 % setting the length drops
+by **3.9 %–7.6 % per run (mean 5.7 %)** at 20 %, and by 2.2 %–4.7 % at 10 %. The variation is
+therefore a few percent, not "less than 2 %", and it is a systematic shortening rather than
+noise. For the force signal the threshold must stay at or below about 0.15: at 0.30 the envelope
+of the weakest run falls below the threshold and the detected segment collapses to 0.155 s, so
+0.15 is the largest value that still captures the whole weld with a comfortable margin; between
+0.10 and 0.20 the mean force segment changes by only 2.4 %.
 
 The feature set was also rebuilt with two alternative threshold pairs (2 %/0.10 and 10 %/0.20)
 and the Fisher selection repeated. The top two features and their order are unchanged in all
@@ -524,3 +585,23 @@ cmd = ["pandoc", MD, "-o", pdf,
        "--resource-path", ROOT]
 subprocess.run(cmd, check=True, cwd=ROOT)
 print("wrote", pdf)
+
+# --- guard: no page may have text inside the bottom margin -----------------
+try:
+    import fitz
+
+    doc = fitz.open(pdf)
+    bad = []
+    for i, page in enumerate(doc, 1):
+        blocks = page.get_text("blocks")
+        if not blocks:
+            continue
+        ymax = max(b[3] for b in blocks)
+        if ymax > page.rect.height - 30:      # 762 pt with the 2.2 cm margins
+            bad.append((i, round(ymax, 1)))
+    if bad:
+        print("[!] pages with content in the bottom margin:", bad)
+    else:
+        print(f"[ok] no page overflow ({len(doc)} pages)")
+except Exception as exc:                      # pragma: no cover
+    print("[?] overflow check skipped:", exc)

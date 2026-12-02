@@ -257,14 +257,25 @@ def plot_histograms(df, sel, limits):
 
 
 def detection_stats(df, f, lo, hi):
+    """Confusion of the accept/reject rule.
+
+    A bad weld is *misdetected* (missed) when it falls INSIDE the limits, i.e. when it is
+    accepted; a good weld is a false alarm when it falls OUTSIDE the limits.
+    """
     inside = (df[f] >= lo) & (df[f] <= hi)
     good = df.label == "Good"
     n_good = int(good.sum())
     n_bad = int((~good).sum())
-    miss = int((~inside & ~good).sum())      # failures not flagged
-    fa = int((~inside & good).sum())         # good parts flagged
+    miss = int((inside & ~good).sum())       # bad welds accepted  -> missed
+    fa = int((~inside & good).sum())         # good welds rejected -> false alarm
+    per_class = {}
+    for lab in ("Cold", "Excessive"):
+        m = df.label == lab
+        per_class[lab] = f"{int((inside & m).sum())}/{int(m.sum())}"
     return {"feature": f, "lower": lo, "upper": hi,
             "missed": miss, "n_bad": n_bad,
             "misdetection_rate": miss / n_bad,
             "false_alarm": fa, "n_good": n_good,
-            "false_alarm_rate": fa / n_good}
+            "false_alarm_rate": fa / n_good,
+            "missed_cold": per_class["Cold"],
+            "missed_excessive": per_class["Excessive"]}

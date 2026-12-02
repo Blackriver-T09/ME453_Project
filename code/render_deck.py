@@ -16,6 +16,7 @@ import fitz
 
 SCRIPT = '''tell application "Microsoft PowerPoint"
     activate
+    close every presentation saving no
     open POSIX file "%(pptx)s"
     delay 2
     set p to active presentation

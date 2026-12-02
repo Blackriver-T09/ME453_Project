@@ -181,7 +181,7 @@ md(r"""## Part 3b — Feature generation (8 points)
 | `power_mean` | Mean power over the main-weld segment (W) | Average energy input: cold welds get too little, excessive welds too much |
 | `power_peak` | Peak power over the segment (W) | Coupling strength at the start of the weld / rate of material softening |
 | `power_std` | Standard deviation of the power (W) | Process stability: an unevenly bonded interface gives a more erratic trace |
-| `power_slope` | Slope of a line fitted to power vs time (W/s) | Decay rate of the power, related to how fast the interface heats and softens |
+| `power_slope` | Slope of a line fitted to the power over the whole segment (W/s) | Linear trend of the power. All 69 fits are positive (the initial rise dominates), so it is a trend measure and **not** a decay rate |
 
 **Group C: frequency-domain features of the force signal (4 features)**
 
@@ -192,7 +192,16 @@ the ±2 kHz neighbourhood of the 1st peak has been blanked out.
 | Feature | Definition |
 |---|---|
 | `f1` / `a1` | Frequency (Hz) / amplitude (N) of the 1st peak |
-| `f2` / `a2` | Frequency (Hz) / amplitude (N) of the 2nd peak |""")
+| `f2` / `a2` | Frequency (Hz) / amplitude (N) of the 2nd peak |
+
+The 1st peak is the drive frequency of the transducer in 68 of the 69 runs (19.4–20.1 kHz); run 67
+peaks at 10.02 kHz instead, so its 2nd peak is the 20 kHz component.
+
+**Amplitude calibration.** Because the spectrum is Hann-windowed and scaled by 2/N, `a1` and `a2` are
+*windowed-spectrum amplitudes*: they are lower than the physical peak amplitude by the coherent gain of
+the window (about 0.5 for Hann). Compensating would roughly double both numbers, while the Fisher
+ranking, the selected features and the accept/reject counts are invariant to that common scale factor.
+We therefore keep the uncalibrated definition and name it explicitly.""")
 
 code(r"""def spectrum(y, fs=FS_FORCE, fmin=100.0, mask=2000.0):
     '''Two dominant peaks of the main-weld amplitude spectrum: (f1, a1, f2, a2).'''
@@ -354,8 +363,13 @@ for f in selected:
     n_bad = int((~is_good).sum())
     n_good = int(is_good.sum())
 
-    missed = int(((~inside) & (~is_good)).sum())
+    # a bad weld is MISSED when the rule accepts it (inside the limits);
+    # a good weld is a FALSE ALARM when the rule rejects it (outside the limits)
+    missed = int((inside & (~is_good)).sum())
     false_alarm = int(((~inside) & is_good).sum())
+
+    cold = feat.label == "Cold"
+    exc = feat.label == "Excessive"
 
     result.append({
         "feature": f,
@@ -363,22 +377,42 @@ for f in selected:
         "UCL": hi,
         "missed / non-good": f"{missed} / {n_bad}",
         "misdetection rate": missed / n_bad,
+        "cold missed": f"{int((inside & cold).sum())} / {int(cold.sum())}",
+        "excessive missed": f"{int((inside & exc).sum())} / {int(exc.sum())}",
         "false alarm / good": f"{false_alarm} / {n_good}",
         "false alarm rate": false_alarm / n_good,
     })
 
 pd.DataFrame(result).round(4)""")
 
+code(r"""# the 0 % false alarm is fitted on the same 32 good welds, so check it leave-one-out
+g = feat[feat.label == "Good"]
+
+for f in selected:
+    flagged = []
+    for i in range(len(g)):
+        rest = g.drop(g.index[i])[f]
+        lo = rest.mean() - 3 * rest.std(ddof=1)
+        hi = rest.mean() + 3 * rest.std(ddof=1)
+        v = g[f].iloc[i]
+        if v < lo or v > hi:
+            flagged.append((int(g.run.iloc[i]), round(float(v), 1),
+                            round(float(lo), 1), round(float(hi), 1)))
+    print(f"{f:11s} good welds flagged when held out: {flagged if flagged else 'none'}")""")
+
 md(r"""**Reading the results**
 
-- All three 3σ limits come from the Good class itself, so the false-alarm rate is 0 by construction
-  (all 32 good welds are inside the limits).
-- Misdetection: `power_std` is the lowest (37.8 %), `a1` gives 56.8 % and `power_peak` the highest
-  (64.9 %).
-- The misses are the boundary conditions: part of the 30 psi Cold welds and part of the 60 psi
-  Excessive welds have feature values that overlap the Good class completely. A single feature with a
-  single static limit is therefore **not enough** to separate the quality classes, which motivates the
-  classifiers used in Part 4.""")
+- Misdetection (bad welds the rule accepts): **35.1 %** for `power_peak`, **43.2 %** for `a1` and
+  **62.2 %** for `power_std` — so the ranking of the three features is the opposite of a naive reading
+  of the Fisher table.
+- The three features fail on different parts. `a1` and `power_peak` catch 19/21 cold welds but accept
+  14/16 and 11/16 excessive welds, whose amplitude overlaps the good 60–75 psi welds. `power_std`
+  accepts 13/21 cold welds, **including all ten of the 20 psi cold welds**.
+- The 0 % false-alarm rate is measured on the same 32 good welds that were used to fit the limits, so
+  it is partly self-fulfilling; the leave-one-out check above shows that `power_peak` and `power_std`
+  would flag the 75 psi good weld (run 65) when it is held out.
+- Because no single feature separates the classes, the next step is a rule that uses several features
+  jointly (Part 4).""")
 
 # ------------------------------------------------------------------ 3e
 md(r"""## Part 3e — Sensor analysis (2 points)
@@ -395,7 +429,11 @@ Conclusion: **the power signal is the more useful one for quality monitoring.**
 1. Three of the four power features reach $F>5$, so their discrimination is consistent; for the force
    signal only `a1` (the amplitude of the 20 kHz peak) is useful, while the frequency features carry
    almost no information ($F<3$) because the vibration frequency is locked to the resonance of the
-   transducer and does not depend on the quality of the joint.
+   transducer and does not depend on the quality of the joint. On the accept/reject side the best
+   single limit is also a power feature (`power_peak`, 35.1 % misdetection versus 43.2 % for `a1` and
+   62.2 % for `power_std`), so the two criteria agree on "power first" but disagree on *which* power
+   feature. Note also that `power_std` alone accepts all ten 20 psi cold welds, so it should not be
+   used on its own.
 2. The power directly reflects the energy delivered to the interface, and that energy sets the weld
    penetration and the bond strength; the force signal is dominated by the fixture and clamping
    system and has more noise sources.

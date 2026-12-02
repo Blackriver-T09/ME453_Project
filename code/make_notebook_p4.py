@@ -50,12 +50,14 @@ from sklearn.model_selection import (train_test_split, StratifiedKFold,
                                      GridSearchCV, cross_val_score)
 from sklearn.preprocessing import StandardScaler
 from sklearn.pipeline import Pipeline
+from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.feature_selection import SelectKBest, f_classif
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.svm import SVC
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.metrics import (accuracy_score, f1_score, confusion_matrix,
                              ConfusionMatrixDisplay, classification_report)
+from scipy.stats import binomtest
 
 plt.rcParams.update({"figure.dpi": 100, "font.size": 10,
                      "axes.grid": True, "grid.alpha": 0.3})
@@ -118,20 +120,42 @@ md(r"""## Part 4a — Feature selection (10 points)
 3. **SelectKBest(k)**: the final number of features is taken from the 5-fold cross-validation error
    curve; different classifiers may use different k.
 
-**Note**: the F ranking and the pruning are computed on the **training set only** (no leakage), and
-`SelectKBest` sits inside the `Pipeline`, so it is refitted within every cross-validation fold.""")
+**Note on leakage**: the F ranking and the pruning are wrapped in a small scikit-learn transformer
+(`CorrPrune` below) that sits **inside** the `Pipeline`, so it is refitted from scratch in every
+cross-validation fold and again when the model is refitted on the whole training set. Ranking the
+features once on the complete training set and then cross-validating would let the validation folds
+influence the selected columns; on this data set 3 of the 5 folds keep a different column set, so the
+effect is real rather than theoretical.""")
 
-code(r"""# estimate F values and correlations on the training set only (no leakage)
-F = pd.Series(f_classif(Xtr, ytr)[0], index=Xtr.columns).sort_values(ascending=False)
-corr = Xtr.corr().abs()
+code(r"""class CorrPrune(BaseEstimator, TransformerMixin):
+    '''ANOVA-F ranking + |r| > 0.9 pruning, refitted inside every CV fold.'''
 
-keep = []
-for f in F.index:
-    if all(corr.loc[f, k] < 0.9 for k in keep):
-        keep.append(f)
+    def __init__(self, thresh=0.9):
+        self.thresh = thresh
 
-print("27 ->", len(keep), "features after correlation pruning")
-pd.DataFrame({"F_score": F, "kept": [f in keep for f in F.index]}).round(2)""")
+    def fit(self, X, y):
+        F, _ = f_classif(X, y)
+        order = np.argsort(F)[::-1]
+        corr = np.abs(np.corrcoef(X, rowvar=False))
+        keep = []
+        for j in order:
+            if all(corr[j, k] < self.thresh for k in keep):
+                keep.append(j)
+        self.keep_ = np.array(keep)
+        self.scores_ = F
+        return self
+
+    def transform(self, X):
+        return X[:, self.keep_]
+
+
+# descriptive view only: what the pruning keeps on the full training set
+prune_view = CorrPrune().fit(Xtr.values, ytr)
+print("27 ->", len(prune_view.keep_), "features retained after correlation pruning")
+
+F_all = pd.Series(prune_view.scores_, index=Xtr.columns).sort_values(ascending=False)
+kept_mask = [i in set(prune_view.keep_.tolist()) for i in range(len(Xtr.columns))]
+pd.DataFrame({"F_score": F_all.round(2), "kept": kept_mask})""")
 
 # --------------------------------------------------------- 4b
 md(r"""## Part 4b — Classification (15 points)
@@ -148,17 +172,19 @@ only). Hyper-parameters and the number of features k are searched jointly with `
 | SVM | C in {1,3,10,30}, gamma in {scale, 0.02, 0.05, 0.1} |
 | CART | max_depth in {5,7,9,12,None}, min_samples_leaf in {1,3,5} |
 
-All three share k in {6,8,10,12,15,20,21} (21 = all features retained after pruning).""")
+All three share k in {6,8,10,12,15,18} plus **"all"** (keep every feature that survived the in-fold
+pruning), so the grid can express "no further reduction".""")
 
 code(r"""def make_pipe(clf):
     return Pipeline([
+        ("prune", CorrPrune()),
         ("scaler", StandardScaler()),
         ("select", SelectKBest(f_classif)),
         ("clf", clf),
     ])
 
 
-KS = [6, 8, 10, 12, 15, 20, 21]
+KS = [6, 8, 10, 12, 15, 18, "all"]
 
 grids = {
     "KNN": (KNeighborsClassifier(),
@@ -176,7 +202,7 @@ best = {}
 for name, (clf, grid) in grids.items():
     grid["select__k"] = KS
     gs = GridSearchCV(make_pipe(clf), grid, cv=cv, n_jobs=-1,
-                      scoring="accuracy").fit(Xtr[keep], ytr)
+                      scoring="accuracy").fit(Xtr.values, ytr)
     best[name] = gs
     print(f"{name}: best CV accuracy = {gs.best_score_:.4f}")
     print("   ", gs.best_params_)""")
@@ -185,7 +211,7 @@ code(r"""res = []
 preds = {}
 
 for name, gs in best.items():
-    p = gs.predict(Xte[keep])
+    p = gs.predict(Xte.values)
     preds[name] = p
     res.append({
         "classifier": name,
@@ -197,6 +223,26 @@ for name, gs in best.items():
 
 summary = pd.DataFrame(res).sort_values("test accuracy", ascending=False)
 summary.round(4)""")
+
+md(r"""### Is the SVM–KNN gap real?
+
+Cross-validation folds are not independent samples of the *difference* between two models, so a
+fold-to-fold comparison is not a valid test. The honest test is an exact McNemar test on the same
+test records: how many records does each model get right that the other gets wrong?""")
+
+code(r"""# exact McNemar test, SVM vs KNN, on the held-out test set
+correct_svm = preds["SVM"] == yte
+correct_knn = preds["KNN"] == yte
+
+svm_only = int((correct_svm & ~correct_knn).sum())
+knn_only = int((~correct_svm & correct_knn).sum())
+
+p_value = binomtest(min(svm_only, knn_only), svm_only + knn_only, 0.5).pvalue
+
+print(f"correct only by SVM: {svm_only}")
+print(f"correct only by KNN: {knn_only}")
+print(f"exact McNemar p = {p_value:.4f}")
+print(f"accuracy gap = {(accuracy_score(yte, preds['SVM']) - accuracy_score(yte, preds['KNN'])) * 100:.2f} pp")""")
 
 md(r"""### Error plots
 
@@ -210,14 +256,14 @@ code(r"""def error_curve(param_name, values, clf, fixed):
         params = dict(fixed)
         params[param_name] = v
         pipe = make_pipe(clf).set_params(**params)
-        s = cross_val_score(pipe, Xtr[keep], ytr, cv=cv, scoring="accuracy")
+        s = cross_val_score(pipe, Xtr.values, ytr, cv=cv, scoring="accuracy")
         errs.append(1 - s.mean())
     return np.array(errs)
 
 
 fig, axes = plt.subplots(2, 2, figsize=(10, 6.5))
 
-ks = [4, 6, 8, 10, 12, 15, 18, 21]
+ks = [4, 6, 8, 10, 12, 15, 18]
 axes[0, 0].plot(ks, error_curve("select__k", ks, SVC(C=10, gamma=0.05),
                                 {"clf__C": 10, "clf__gamma": 0.05}), "-o", ms=4)
 axes[0, 0].set_xlabel("number of selected features k")
@@ -227,14 +273,14 @@ axes[0, 0].set_title("SVM: error vs k")
 nn = [1, 3, 5, 7, 9, 11, 15, 21, 31]
 axes[0, 1].plot(nn, error_curve("clf__n_neighbors", nn,
                                 KNeighborsClassifier(weights="distance"),
-                                {"select__k": 21, "clf__weights": "distance"}),
+                                {"select__k": "all", "clf__weights": "distance"}),
                 "-o", ms=4, color="#DD8452")
 axes[0, 1].set_xlabel("n_neighbors")
 axes[0, 1].set_title("KNN: error vs k (n_neighbors)")
 
 cs = [0.1, 0.3, 1, 3, 10, 30, 100]
 axes[1, 0].plot(cs, error_curve("clf__C", cs, SVC(gamma=0.05),
-                                {"select__k": 21, "clf__gamma": 0.05}), "-o", ms=4,
+                                {"select__k": "all", "clf__gamma": 0.05}), "-o", ms=4,
                 color="#55A868")
 axes[1, 0].set_xlabel("C (log scale)")
 axes[1, 0].set_xscale("log")
@@ -245,7 +291,7 @@ depth = [2, 3, 5, 7, 9, 12, 16, 24]
 axes[1, 1].plot(depth, error_curve("clf__max_depth", depth,
                                    DecisionTreeClassifier(min_samples_leaf=3,
                                                           random_state=0),
-                                   {"select__k": 21, "clf__min_samples_leaf": 3}),
+                                   {"select__k": "all", "clf__min_samples_leaf": 3}),
                 "-o", ms=4, color="#C44E52")
 axes[1, 1].set_xlabel("max_depth")
 axes[1, 1].set_title("CART: error vs max_depth")
@@ -291,18 +337,21 @@ f1_table.round(3)""")
 
 md(r"""## Conclusion (Part 4c)
 
-- **Best combination: SVM(RBF) on the 21 correlation-pruned features** — highest test accuracy and
-  highest macro-F1. KNN is close behind; the single CART tree is clearly the weakest, because one
+- **Best combination: SVM(RBF, C = 30, gamma = 0.02) on all 21 pruned features** — highest CV
+  accuracy (0.7415), highest test accuracy (0.7719) and highest macro-F1 (0.8016). KNN is 3.6 points
+  behind on the test set and CART is 10.1 points behind, so the single tree is clearly the weakest: one
   axis-aligned tree does not have enough capacity for seven overlapping classes.
-- The error curve against k rises sharply below k ≈ 10 and flattens from k ≈ 20, so the top 20
-  features of the ANOVA ranking already carry the information and removing six collinear features
-  costs nothing.
+- The gap to KNN is **statistically significant on this test split** (exact McNemar, p ≈ 0.028), so the
+  earlier worry that the two models are indistinguishable came from comparing cross-validation folds,
+  which is not a valid test of a difference.
+- The error curve against k rises sharply below k ≈ 10 and flattens from k ≈ 18, so the top features of
+  the ANOVA ranking already carry the information and the grid ends up keeping the whole pruned set.
 - The remaining errors are concentrated between `Other_Faults`, `Bumps` and `K_Scatch`: their
   geometric/luminometric descriptors overlap heavily, and `Other_Faults` is a catch-all class whose
-  labels are themselves heterogeneous.
-- Recommendation: **SVM(RBF) + 21 features** is the best value (short training time, highest
-  accuracy); KNN is a good fast baseline for on-line deployment, while CART is only worth keeping as
-  an interpretable auxiliary rule.""")
+  labels are themselves heterogeneous (and undocumented — see the data-set section).
+- Recommendation: **SVM(RBF) on the 21 pruned features** is the best value (short training time, highest
+  accuracy); KNN is a good fast baseline for on-line deployment, while CART is only worth keeping as an
+  interpretable auxiliary rule.""")
 
 nb["cells"] = cells
 nb["metadata"] = {

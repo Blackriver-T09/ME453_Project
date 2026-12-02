@@ -294,9 +294,9 @@ footer(s, 5)
 # ================================================================== 6 limits
 s = new_slide("Part 3d  ·  monitoring limits", "Where to draw the line, and what it costs",
               "Good class as the in-control process → limits = mean ± 3 s")
-stat(s, MARGIN, 1.92, 2.5, "37.8 %", "misdetection · power_std", TEAL)
-stat(s, MARGIN + 2.75, 1.92, 2.5, "56.8 %", "misdetection · a1", AMBER)
-stat(s, MARGIN + 5.50, 1.92, 2.5, "64.9 %", "misdetection · power_peak", RED)
+stat(s, MARGIN, 1.92, 2.5, "35.1 %", "misdetection · power_peak", TEAL)
+stat(s, MARGIN + 2.75, 1.92, 2.5, "43.2 %", "misdetection · a1", AMBER)
+stat(s, MARGIN + 5.50, 1.92, 2.5, "62.2 %", "misdetection · power_std", RED)
 card(s, MARGIN + 8.30, 1.88, 3.53, 1.05, fill=WHITE)
 text(s, MARGIN + 8.52, 2.02, 3.1, 0.85,
      "0 % false alarm — by construction,\nbecause the limits come from the Good class",
@@ -304,7 +304,8 @@ text(s, MARGIN + 8.52, 2.02, 3.1, 0.85,
 figure_card(s, "p3d_hist.png", MARGIN, 3.12, CONTENT_W, 3.30,
             "Histograms per class with the Good-class 3σ limits (dashed)")
 text(s, MARGIN, 6.55, CONTENT_W, 0.26,
-     "Misses are the boundary runs: 30 psi Cold and 60 psi Excessive overlap the good band.",
+     "Bad welds the rule accepts: a1 and power_peak miss excessive welds; power_std misses "
+     "every 20 psi cold weld.",
      size=10, color=MUTED)
 footer(s, 6)
 
@@ -335,8 +336,8 @@ for i, (nm, v) in enumerate([("a1", 10.30), ("f1", 2.64), ("f2", 0.74), ("a2", 0
 
 card(s, MARGIN, 5.62, CONTENT_W, 0.92, fill=RGBColor(0xEF, 0xF6, 0xFF))
 text(s, MARGIN + 0.28, 5.76, CONTENT_W - 0.56, 0.7,
-     "Verdict: the power features carry the information. The force peak frequencies are locked to "
-     "the transducer resonance, so they say nothing about quality.",
+     "Verdict: power first — three features above F = 5 and the lowest misdetection (35.1 %). "
+     "The force peak frequencies are locked to the transducer and say nothing about quality.",
      size=11, color=PRIMARY, spacing=1.25)
 footer(s, 7)
 
@@ -401,15 +402,15 @@ text(s, MARGIN, 5.70, CONTENT_W, 0.80,
 footer(s, 9)
 
 # ================================================================== 10 results
-s = new_slide("Part 4  ·  results", "The SVM wins — a margin that matters for CART only",
-              "Held-out test set: 583 plates, used exactly once")
+s = new_slide("Part 4  ·  results", "The SVM wins — and the gap to KNN is significant",
+              "Held-out test set: 583 defect records, used exactly once")
 figure_card(s, "p4_confusion.png", MARGIN, 1.95, CONTENT_W, 2.90,
             "Confusion matrices — errors concentrate on Other_Faults ↔ Bumps ↔ Pastry")
 
 rows = [("Model", "k", "CV acc.", "Test acc.", "Macro-F1"),
-        ("SVM (RBF)", "21", "0.740", "0.772", "0.802"),
-        ("KNN", "21", "0.724", "0.736", "0.768"),
-        ("CART", "15", "0.706", "0.707", "0.719")]
+        ("SVM (RBF)", "all", "0.741", "0.772", "0.802"),
+        ("KNN", "all", "0.724", "0.736", "0.768"),
+        ("CART", "15", "0.708", "0.702", "0.710")]
 tx, ty = MARGIN, 5.10
 colx = [tx + 0.15, tx + 1.95, tx + 2.95, tx + 4.55, tx + 6.20]
 for i, row in enumerate(rows):
@@ -425,7 +426,7 @@ for i, row in enumerate(rows):
 
 card(s, 8.85, 4.98, 3.73, 1.22, fill=WHITE)
 text(s, 9.08, 5.12, 3.3, 1.30,
-     "Fold-to-fold spread of the SVM is 4.4 points,\nso SVM ≈ KNN; CART is clearly behind.",
+     "SVM beats KNN by 3.6 pp on the same 583 records\n(exact McNemar, p = 0.028).",
      size=10, color=MUTED, spacing=1.3)
 footer(s, 10)
 
