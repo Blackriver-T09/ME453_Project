@@ -1,0 +1,29 @@
+{
+  "group": "1",
+  "peer_groups": [
+    "6",
+    "9",
+    "11"
+  ],
+  "members": [
+    {
+      "name": "Jiayang Chen",
+      "netid": "jc152",
+      "email": "jc152@illinois.edu",
+      "part5": "Part 3a: main-weld segmentation algorithm; Part 3b: time-domain features of the power signal; Part 4: data set, feature selection, three classifiers and performance analysis; notebook maintenance."
+    },
+    {
+      "name": "Zhongrui Gong",
+      "netid": "zgong11",
+      "email": "zgong11@illinois.edu",
+      "part5": "Part 3b: frequency-domain features of the force signal; Part 3c: Fisher's ratio analysis and 3-D visualisation; Part 2: literature review."
+    },
+    {
+      "name": "Gongzan Wei",
+      "netid": "gongzan2",
+      "email": "gongzan2@illinois.edu",
+      "part5": "Part 3d: monitoring limits and misdetection analysis; Part 3e: sensor comparison; report assembly and video editing."
+    }
+  ],
+  "note": "3 members confirmed with the TA (ZJU groups are 4 in the assignment sheet)."
+}
