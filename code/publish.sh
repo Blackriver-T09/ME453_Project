@@ -37,6 +37,7 @@ rsync -a --delete \
   --exclude '.git/' \
   --exclude '.DS_Store' \
   --exclude '__pycache__/' \
+  --exclude '~$*' \
   --exclude 'data/' \
   --exclude 'build/' \
   "$SRC"/ "$EXPORT"/
