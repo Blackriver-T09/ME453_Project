@@ -48,7 +48,7 @@ Projects/
 │   ├── 02_Part2_文献综述.md     英文正文 + 中文对照 + 3 篇文献
 │   ├── 03_Part1_组员邮件.md     邮件留档（已发送，TA 已分配 Group 1）
 │   ├── 04_Part6_同行评审.md      评分模板与打分锚点
-│   ├── 05_视频讲稿.md           6 分钟讲稿 + 分工 + 录制清单
+│   ├── 05_视频讲稿.md           ⭐ 6 分钟视频讲稿（只讲 Part 4，11 页幻灯）
 │   ├── 06_答辩问答.md           答辩 QA 速查
 │   ├── 07_完成情况报告.md       完成度/数据位置/提交 checklist
 │   └── Project - ME 453 - Fall 2026.pdf   原始任务书
@@ -56,7 +56,7 @@ Projects/
 ├── submission/                ⭐ 交上去的东西都在这里
 │   ├── group1.pdf             书面报告（13 页，全英文）
 │   ├── group1.ipynb           源码（Part 3 + Part 4，已执行，全英文）
-│   ├── group1_slides.pptx     视频用 12 页幻灯（设计稿，全英文）
+│   ├── group1_slides.pptx     视频用 11 页幻灯（只讲 Part 4，全英文）
 │   ├── part3b.csv             12 特征表（69×14）
 │   └── group1_package.zip     以上四件打包
 │
