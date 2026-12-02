@@ -10,6 +10,18 @@ Part 6 需评审：Group 6 / Group 9 / Group 11
 
 ---
 
+## 〇、在线仓库
+
+<https://github.com/Blackriver-T09/ME453_Project>（`main` 分支）
+
+- 只发布 **文档 / 代码 / 交付物**（32 个文件，约 9 MB）；`data/`（361 MB 原始数据）与
+  `build/`（可重建的中间产物）不入库。
+- 更新方式：`bash code/publish.sh`（已存在的分支会先 clone 再增量提交，可反复执行）。
+- 克隆后要跑分析：把课程给的 `Part3.zip` 解压到 `data/part3/`，UCI 数据放到 `data/part4/`，
+  然后 `bash code/build_all.sh`。
+
+---
+
 ## 一、先看哪个？（推荐顺序）
 
 | 顺序 | 文档 | 用途 |
