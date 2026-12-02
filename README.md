@@ -67,7 +67,7 @@ Projects/
 │
 ├── code/                      一键复现的全部脚本
 │   ├── build_all.sh           ⭐ 一条命令从原始数据重建所有产物
-│   ├── render_deck.py         把 pptx 渲染成 PNG，用于自己检查排版
+│   ├── render_deck.py         用本机 PowerPoint 把 pptx 渲染成 PNG，自查排版
 │   ├── part3_lib.py           切段 / 特征 / Fisher / 监测限
 │   ├── run_part3.py           跑 Part 3 并出图出表
 │   ├── make_notebook_p3.py    生成 Part 3 notebook
