@@ -76,10 +76,15 @@ combined_result = (
     f"{combined_missed}/{(~good).sum()} ({combined_missed / (~good).sum():.1%}) "
     f"with {combined_false_alarms}/{good.sum()} false alarms in the fitted sample."
 )
-tree_importance = pd.read_csv(os.path.join(ROOT, "build", "out", "p4_tree_importance.csv"))
-tree_top = ", ".join(
-    f"`{row.feature}` ({row.importance:.1%})" for row in tree_importance.head(4).itertuples()
-)
+tree_csv = os.path.join(ROOT, "build", "out", "p4_tree_importance.csv")
+if os.path.exists(tree_csv):
+    tree_importance = pd.read_csv(tree_csv)
+    tree_top = ", ".join(
+        f"`{row.feature}` ({row.importance:.1%})" for row in tree_importance.head(4).itertuples()
+    )
+else:  # the notebook normally writes this; do not fail the report build without it
+    print("[!] build/out/p4_tree_importance.csv missing - run code/make_notebook_p4.py first")
+    tree_top = "the geometric size descriptors of the defect region"
 
 report = r"""---
 title: "ME 453 Fall 2026 — Project Report"

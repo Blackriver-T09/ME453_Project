@@ -37,8 +37,14 @@ mv _tmp_full.ipynb notebooks/full_work.ipynb
 echo "   executed notebooks/full_work.ipynb"
 
 echo "== 5/6 slides + report =="
-pdfimages -f 2 -l 2 -png "docs/Project - ME 453 - Fall 2026.pdf" build/figs/p2
-mv build/figs/p2-000.png build/figs/p2_0.png
+# the cold/waste class photo is extracted from the assignment PDF when poppler is available;
+# otherwise the previously extracted build/figs/p2_0.png is reused
+if command -v pdfimages >/dev/null 2>&1; then
+  pdfimages -f 2 -l 2 -png "docs/Project - ME 453 - Fall 2026.pdf" build/figs/p2
+  mv build/figs/p2-000.png build/figs/p2_0.png
+else
+  echo "   pdfimages not found - reusing build/figs/p2_0.png"
+fi
 $PY code/make_slides.py
 $PY code/make_report.py
 
