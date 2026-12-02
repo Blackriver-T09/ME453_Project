@@ -178,10 +178,14 @@ md(r"""## Part 3b — Feature generation (8 points)
 
 | Feature | Definition | Relevance to weld quality |
 |---|---|---|
-| `power_mean` | Mean power over the main-weld segment (W) | Average energy input: cold welds get too little, excessive welds too much |
-| `power_peak` | Peak power over the segment (W) | Coupling strength at the start of the weld / rate of material softening |
-| `power_std` | Standard deviation of the power (W) | Process stability: an unevenly bonded interface gives a more erratic trace |
+| `power_mean` | Mean power over the main-weld segment (W) | Average electrical power demand over the weld |
+| `power_peak` | Peak power over the segment (W) | Highest electrical power demand during the weld |
+| `power_std` | Standard deviation of the power (W) | Overall power variation, including the ramp-up |
 | `power_slope` | Slope of a line fitted to the power over the whole segment (W/s) | Linear trend of the power. All 69 fits are positive (the initial rise dominates), so it is a trend measure and **not** a decay rate |
+
+Integrating the power trace over the detected interval estimates electrical energy input (J).
+Peak timing varies across runs. Run 69 reaches its maximum at 0.298 s, so an early-coupling
+interpretation would require separate evidence.
 
 **Group C: frequency-domain features of the force signal (4 features)**
 
@@ -194,8 +198,9 @@ the ±2 kHz neighbourhood of the 1st peak has been blanked out.
 | `f1` / `a1` | Frequency (Hz) / amplitude (N) of the 1st peak |
 | `f2` / `a2` | Frequency (Hz) / amplitude (N) of the 2nd peak |
 
-The 1st peak is the drive frequency of the transducer in 68 of the 69 runs (19.4–20.1 kHz); run 67
-peaks at 10.02 kHz instead, so its 2nd peak is the 20 kHz component.
+The dominant peak is near 20 kHz in 68 runs (19.958–20.059 kHz). Run 67 has its dominant peak at
+10.021 kHz and its second peak near 20 kHz. Eight other runs have a second peak near 10 kHz.
+The other 60 second peaks are near 40 kHz. The cause of the 10 kHz component remains unverified.
 
 **Amplitude calibration.** Because the spectrum is Hann-windowed and scaled by 2/N, `a1` and `a2` are
 *windowed-spectrum amplitudes*: they are lower than the physical peak amplitude by the coherent gain of
@@ -403,14 +408,13 @@ for f in selected:
 md(r"""**Reading the results**
 
 - Misdetection (bad welds the rule accepts): **35.1 %** for `power_peak`, **43.2 %** for `a1` and
-  **62.2 %** for `power_std` — so the ranking of the three features is the opposite of a naive reading
-  of the Fisher table.
+  **62.2 %** for `power_std`. The missed counts are 13/37, 16/37, and 23/37, respectively.
 - The three features fail on different parts. `a1` and `power_peak` catch 19/21 cold welds but accept
   14/16 and 11/16 excessive welds, whose amplitude overlaps the good 60–75 psi welds. `power_std`
-  accepts 13/21 cold welds, **including all ten of the 20 psi cold welds**.
-- The 0 % false-alarm rate is measured on the same 32 good welds that were used to fit the limits, so
-  it is partly self-fulfilling; the leave-one-out check above shows that `power_peak` and `power_std`
-  would flag the 75 psi good weld (run 65) when it is held out.
+  detects 6/16 excessive welds and misses 10/16. It also misses 13/21 cold welds,
+  **including all ten of the 20 psi cold welds**.
+- The in-sample false-alarm count is 0/32 for each feature. The leave-one-out check gives 0/32
+  for `a1` and 1/32 each for `power_peak` and `power_std`, both on run 65 at 75 psi.
 - Because no single feature separates the classes, the next step is a rule that uses several features
   jointly (Part 4).""")
 
@@ -427,17 +431,14 @@ Fisher's ratio (FR1 + FR2) of the two sensor families:
 Conclusion: **the power signal is the more useful one for quality monitoring.**
 
 1. Three of the four power features reach $F>5$, so their discrimination is consistent; for the force
-   signal only `a1` (the amplitude of the 20 kHz peak) is useful, while the frequency features carry
-   almost no information ($F<3$) because the vibration frequency is locked to the resonance of the
-   transducer and does not depend on the quality of the joint. On the accept/reject side the best
+   signal `a1` (the dominant spectral peak amplitude) has the highest Fisher ratio. Both peak
+   frequencies have $F<3$ in this dataset. On the accept/reject side the best
    single limit is also a power feature (`power_peak`, 35.1 % misdetection versus 43.2 % for `a1` and
    62.2 % for `power_std`), so the two criteria agree on "power first" but disagree on *which* power
    feature. Note also that `power_std` alone accepts all ten 20 psi cold welds, so it should not be
    used on its own.
-2. The power directly reflects the energy delivered to the interface, and that energy sets the weld
-   penetration and the bond strength; the force signal is dominated by the fixture and clamping
-   system and has more noise sources.
-3. The monitoring limits agree: `power_std` misdetects 37.8 %, better than the 56.8 % of `a1`.
+2. The power trace measures electrical demand during the weld. The force spectrum captures
+   vibration at the sensor.
 
 That said, the force `a1` is the single most discriminative feature (FR1 + FR2 = 10.30), so the
 recommended set-up is the power features as the primary monitoring signal with `a1` as a complement.""")

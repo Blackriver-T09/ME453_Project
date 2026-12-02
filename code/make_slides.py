@@ -234,11 +234,11 @@ cards = [
      "how much material was consolidated"),
     ("B", "Power, time domain", PRIMARY,
      ["power_mean  (W)", "power_peak  (W)", "power_std  (W)", "power_slope  (W/s)"],
-     "energy input, coupling, stability"),
+     "power demand, spread and trend"),
     ("C", "Force, frequency domain", TEAL,
      ["f1 / a1  —  1st peak", "f2 / a2  —  2nd peak", "detrended + Hann window",
       "amplitude spectrum"],
-     "how the joint transmits 20 kHz vibration"),
+     "dominant components of the force signal"),
 ]
 
 cw, gap = 3.86, 0.32
@@ -437,11 +437,9 @@ items = [
      "Envelope and plateau rules recover exactly the 0.3 s weld, and the result survives a 10× "
      "change of both thresholds."),
     ("Monitor power, not force",
-     "Three of four power features reach F > 5; the force peak frequencies are locked to the "
-     "transducer, so only the amplitude a1 adds information."),
+     "Three of four power features reach F > 5. The dominant force peak amplitude, a1, has the highest Fisher score."),
     ("Static single-feature limits are not enough",
-     "3σ limits on the Good class miss 38–65 % of the bad welds, because the same pressure "
-     "produces good and bad parts."),
+     "Good-class 3σ limits miss 35.1–62.2 % of defects. Good and bad welds can occur at the same pressure."),
     ("On the steel plates, SVM + 21 features wins",
      "77.2 % accuracy and 0.80 macro-F1; the remaining errors sit in the ambiguous "
      "Other_Faults / Bumps / Pastry labels."),
