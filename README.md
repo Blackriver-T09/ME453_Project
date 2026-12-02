@@ -48,7 +48,7 @@ Projects/
 │   ├── 02_Part2_文献综述.md     英文正文 + 中文对照 + 3 篇文献
 │   ├── 03_Part1_组员邮件.md     邮件留档（已发送，TA 已分配 Group 1）
 │   ├── 04_Part6_同行评审.md      评分模板与打分锚点
-│   ├── 05_视频讲稿.md           6 分钟讲稿 + 分工 + 录制清单
+│   ├── 05_视频讲稿.md           6 分钟 Part 4 讲稿与分工
 │   ├── 06_答辩问答.md           答辩 QA 速查
 │   ├── 07_完成情况报告.md       完成度/数据位置/提交 checklist
 │   └── Project - ME 453 - Fall 2026.pdf   原始任务书
@@ -56,7 +56,7 @@ Projects/
 ├── submission/                ⭐ 交上去的东西都在这里
 │   ├── group1.pdf             书面报告（全英文）
 │   ├── group1.ipynb           源码（Part 3 + Part 4，已执行，全英文）
-│   ├── group1_slides.pptx     视频用 12 页幻灯（设计稿，全英文）
+│   ├── group1_slides.pptx     视频用 11 页幻灯（全英文）
 │   ├── part3b.csv             12 特征表（69×14）
 │   └── group1_package.zip     以上四件打包
 │
@@ -73,7 +73,7 @@ Projects/
 │   ├── make_notebook_p3.py    生成 Part 3 notebook
 │   ├── make_notebook_p4.py    生成 Part 4 notebook
 │   ├── merge_notebooks.py     合并成 full_work.ipynb
-│   ├── make_slides.py         生成 12 页幻灯
+│   ├── make_slides.py         生成 11 页 Part 4 幻灯
 │   ├── make_report.py         生成报告 markdown + PDF
 │   └── finalize.py            填组号姓名 → 出 submission 包
 │
@@ -114,7 +114,7 @@ Projects/
 
 1. **交付物（submission/ 里的四件）必须全英文**：报告 PDF、ipynb（含 markdown 与代码注释）、
    part3b.csv、幻灯。已用脚本逐字检查过 CJK 字符数为 0。其余文档（docs/）仍是中文，方便阅读。
-2. **Part 4 视频三人均分**：Jiayang 0:00–2:00、Zhongrui 2:00–4:00、Gongzan 4:00–6:00。
+2. **Part 4 视频**：依次放映 11 页。Jiayang 负责第 1–3、10–11 页，Zhongrui 负责第 4–6 页，Gongzan 负责第 7–9 页。
    详见 [视频讲稿](docs/05_视频讲稿.md)。
 
 ## 四、核心结论（背这些数字就够答辩）

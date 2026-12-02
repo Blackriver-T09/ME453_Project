@@ -118,7 +118,7 @@ def header(slide, kicker, title, subtitle=None, rule=True):
         rect(slide, MARGIN, 1.76, CONTENT_W, 0.012, fill=LINE)
 
 
-def footer(slide, n, total=12):
+def footer(slide, n, total=11):
     rect(slide, MARGIN, 6.95, CONTENT_W, 0.01, fill=LINE)
     text(slide, MARGIN, 7.04, 7.0, 0.24, "ME 453  ·  Group 1  ·  Fall 2026",
          size=9, color=MUTED)
@@ -163,250 +163,193 @@ def new_slide(kicker, title, subtitle=None):
     header(s, kicker, title, subtitle)
     return s
 
-
 # ================================================================== 1 title
 s = prs.slides.add_slide(BLANK)
 rect(s, 0, 0, W, H, fill=INK)
 rect(s, 0, 0, 0.16, H, fill=ACCENT)
-text(s, 1.15, 1.90, 10.5, 0.3, "ME 453  ·  DATA SCIENCE IN MANUFACTURING QUALITY CONTROL",
+text(s, 1.15, 1.95, 10.5, 0.3, "ME 453  ·  DATA SCIENCE IN MANUFACTURING QUALITY CONTROL",
      size=11, bold=True, color=PALE)
-text(s, 1.15, 2.35, 11.0, 1.9, "Classifying defects in\nsteel plates",
-     size=42, bold=True, color=WHITE, spacing=0.95)
-rect(s, 1.15, 4.40, 1.5, 0.05, fill=ACCENT)
-text(s, 1.15, 4.68, 10.8, 0.9,
-     "Part 4 executive presentation on the UCI Steel Plates Faults dataset",
+text(s, 1.15, 2.40, 11.0, 1.9, "Steel-plate defect\nclassification", size=42, bold=True,
+     color=WHITE, spacing=0.95)
+rect(s, 1.15, 4.45, 1.5, 0.05, fill=ACCENT)
+text(s, 1.15, 4.72, 10.8, 0.9,
+     "Part 4: a leak-free machine-learning pipeline on 1941 defect records",
      size=17, color=PALE, spacing=1.1)
 text(s, 1.15, 5.90, 11.0, 0.9,
      [("Group 1  ·  Jiayang Chen  ·  Zhongrui Gong  ·  Gongzan Wei",
        {"size": 12, "color": WHITE}),
-      ("Project report and 6-minute executive summary  ·  December 2026",
-       {"size": 10, "color": MUTED})],
+      ("6-minute executive summary of Part 4  ·  December 2026", {"size": 10, "color": MUTED})],
      spacing=1.5)
 
-# ================================================================== 2 problem
-s = new_slide("The problem", "A good weld is invisible from the outside",
-              "Ultrasonic welding: 20 kHz lateral vibration, 0.3 s per weld, solid-state bond")
-text(s, MARGIN, 2.02, 6.1, 0.26, "WHAT WE CAN MEASURE", size=10, bold=True, color=ACCENT)
-bullet_block(s, MARGIN, 2.30, 6.05, [
-    "Two signals per weld: electrical power (W) and the recorded force signal",
-    "Quality only shows up in a destructive peel test",
-    "Labels come from a peel test: Cold, Excessive or Good",
-    "Same pressure can give a good and a bad weld → class limits are the hard part",
-], size=14, gap=0.68)
+# ================================================================== 2 context
+s = new_slide("Context in 30 seconds", "Why we escalated from control limits to a classifier",
+              "Our Part 3 study: 69 ultrasonic welds, power and force signals, 3 quality classes")
+text(s, MARGIN, 2.02, 5.9, 0.26, "THE PART 3 RESULT, IN ONE LINE", size=10, bold=True,
+     color=ACCENT)
+card(s, MARGIN, 2.40, 5.90, 2.05)
+text(s, MARGIN + 0.30, 2.58, 5.3, 1.75,
+     "Peak power gives the lowest single-feature miss rate (35.1 %). "
+     "The dominant force amplitude has the highest Fisher score (10.30). Single-feature limits miss "
+     "35–62 % of the bad welds.",
+     size=13, color=BODY, spacing=1.35)
+text(s, MARGIN, 4.72, 5.9, 0.9,
+     "The weld data illustrate how results depend on the decision rule. "
+     "Part 4 compares supervised classifiers on a separate steel dataset.",
+     size=11, color=MUTED, spacing=1.3)
 
-figure_card(s, "p2_0.png", 7.00, 2.05, 5.60, 2.15,
-            "The three failure modes (course material)")
-
-card(s, 7.00, 4.45, 5.60, 1.55, fill=RGBColor(0xF0, 0xFD, 0xF4))
-text(s, 7.25, 4.62, 5.1, 0.26, "THE CONSTRAINT", size=9, bold=True, color=TEAL)
-text(s, 7.25, 4.92, 5.1, 0.95,
-     "The label arrives only after the part is destroyed, so a monitoring rule has to be "
-     "validated on 69 labelled welds and then trusted on unseen ones.",
-     size=10.5, color=BODY, spacing=1.3)
-
+figure_card(s, "p2_0.png", 6.95, 2.02, 5.65, 2.15,
+            "Cold / excessive / good: the labels of the Part 3 study")
 for i, (lab, val, col) in enumerate([("Cold", "21", ACCENT), ("Excessive", "16", RED),
                                     ("Good", "32", TEAL)]):
-    x = 7.00 + i * 1.90
-    text(s, x, 6.18, 1.7, 0.26, val, size=15, bold=True, color=col)
-    text(s, x + 0.62, 6.22, 1.2, 0.24, lab, size=10, color=MUTED)
+    x = 6.95 + i * 1.90
+    text(s, x, 4.45, 1.7, 0.26, val, size=15, bold=True, color=col)
+    text(s, x + 0.60, 4.49, 1.2, 0.24, lab, size=10, color=MUTED)
+card(s, 6.95, 4.95, 5.65, 0.95, fill=RGBColor(0xEF, 0xF6, 0xFF))
+text(s, 7.15, 5.08, 5.2, 0.7,
+     "Part 4 takes the lesson to 1941 records and 7 classes, with a supervised model "
+     "instead of a single threshold.",
+     size=10.5, color=PRIMARY, spacing=1.25)
 footer(s, 2)
 
-# ================================================================== 3 segmentation
-s = new_slide("Part 3a  ·  preprocessing", "Keep only the 0.3 s that is actually welding",
-              "Automatic segmentation of all 138 signals — no manual cropping")
-bullet_block(s, MARGIN, 2.05, 5.30, [
-    "Power: nothing is delivered outside the weld → longest run above 5 % of the peak",
-    "Force: two vibration bursts; the last one is the weld (force collapses at horn retraction)",
-    "Envelope + threshold 0.15, merge gaps < 4 ms, drop bursts < 0.15 s",
-    "Detected force segments last 0.291–0.307 s, close to the programmed 0.3 s",
-], size=14, gap=0.98)
-figure_card(s, "p3a_segments.png", 6.40, 2.02, 6.20, 4.60,
-            "Run 2: power 0.019–0.298 s, force 0.916–1.218 s")
+# ================================================================== 3 dataset
+s = new_slide("Part 4  ·  the data set", "1941 defect records, 27 features, 7 classes",
+              "UCI Steel Plates Faults — in-line vision inspection of hot-rolled plate")
+figure_card(s, "p4_classdist.png", MARGIN, 2.02, 6.55, 4.05,
+            "Class distribution: 55 (Dirtiness) … 673 (Other_Faults)")
+for i, (v, lb) in enumerate([("1 941", "defect records"), ("27", "image features"),
+                             ("7", "defect classes")]):
+    x = 7.50 + i * 1.72
+    card(s, x, 2.02, 1.56, 1.05)
+    text(s, x + 0.16, 2.16, 1.25, 0.40, v, size=16, bold=True, color=INK)
+    text(s, x + 0.16, 2.62, 1.25, 0.40, lb, size=9, color=MUTED)
+text(s, 7.50, 3.26, 5.10, 0.80,
+     "Features are geometric and luminometric descriptors of each defect region; one "
+     "record = one defect region.",
+     size=10.5, color=MUTED, spacing=1.25)
+card(s, 7.50, 4.18, 5.10, 1.10, fill=RGBColor(0xFF, 0xF7, 0xED))
+text(s, 7.70, 4.32, 4.70, 0.85,
+     "Two honest limitations: classes are imbalanced 12:1, and the documentation does not "
+     "say how labels were produced.",
+     size=10.5, color=AMBER, spacing=1.25)
+text(s, 7.50, 5.50, 5.10, 0.55,
+     [("Licence: CC BY 4.0  ·  archive.ics.uci.edu/dataset/198", {"size": 9, "color": MUTED}),
+      ("Dataset DOI 10.24432/C5J88N", {"size": 9, "color": MUTED})],
+     spacing=1.5)
 footer(s, 3)
 
-# ================================================================== 4 features
-s = new_slide("Part 3b  ·  feature generation", "Twelve numbers per weld, three families",
-              "Everything downstream is built on this table (part3b.csv)")
+# ================================================================== 4 feature selection
+s = new_slide("Part 4a  ·  feature selection", "From 27 features to 21 — refitted inside every fold",
+              "ANOVA F ranking, then pruning of the collinear duplicates")
+text(s, MARGIN, 2.00, 6.1, 0.26, "TOP OF THE ANOVA F RANKING", size=10, bold=True, color=ACCENT)
+bars = [("Log_X_Index", 318.2), ("LogOfAreas", 286.1), ("Pixels_Areas", 210.1),
+        ("Sum_of_Luminosity", 190.3), ("Edges_Y_Index", 178.9)]
+for i, (nm, v) in enumerate(bars):
+    y = 2.38 + i * 0.52
+    text(s, MARGIN, y, 2.3, 0.26, nm, size=11, color=BODY)
+    rect(s, MARGIN + 2.35, y + 0.04, 2.6 * v / 318.2, 0.20, fill=ACCENT)
+    text(s, MARGIN + 2.35 + 2.6 * v / 318.2 + 0.10, y - 0.01, 0.8, 0.26, f"{v:.0f}",
+         size=10, bold=True, color=INK)
+text(s, MARGIN, 5.05, 5.9, 1.2,
+     "Spotted the problem: `Pixels_Areas`, `LogOfAreas`, `X_Perimeter` and `Sum_of_Luminosity` "
+     "measure the same size effect, so the ranking repeats itself.",
+     size=10.5, color=MUTED, spacing=1.3)
 
-cards = [
-    ("A", "Process outputs", ACCENT,
-     ["pressure  (psi)", "pre_height  (mm)", "height  (mm)", "height_change  (mm)"],
-     "how much material was consolidated"),
-    ("B", "Power, time domain", PRIMARY,
-     ["power_mean  (W)", "power_peak  (W)", "power_std  (W)", "power_slope  (W/s)"],
-     "power demand, spread and trend"),
-    ("C", "Force, frequency domain", TEAL,
-     ["f1 / a1  —  1st peak", "f2 / a2  —  2nd peak", "detrended + Hann window",
-      "amplitude spectrum"],
-     "dominant components of the force signal"),
-]
-
-cw, gap = 3.86, 0.32
-for i, (tag, name, col, items, why) in enumerate(cards):
-    x = MARGIN + i * (cw + gap)
-    card(s, x, 2.00, cw, 3.55)
-    rect(s, x, 2.00, cw, 0.06, fill=col)
-    rect(s, x + 0.28, 2.26, 0.40, 0.40, fill=col,
-         shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.2)
-    text(s, x + 0.28, 2.33, 0.40, 0.26, tag, size=13, bold=True, color=WHITE,
-         align=PP_ALIGN.CENTER)
-    text(s, x + 0.80, 2.34, cw - 1.05, 0.30, name, size=12, bold=True, color=INK)
-    for j, it in enumerate(items):
-        text(s, x + 0.28, 2.92 + j * 0.40, cw - 0.56, 0.30, it, size=11, color=BODY)
-    rect(s, x + 0.28, 4.62, cw - 0.56, 0.01, fill=LINE)
-    text(s, x + 0.28, 4.78, cw - 0.56, 0.68, why, size=10, color=MUTED, spacing=1.2)
-
-card(s, MARGIN, 5.78, CONTENT_W, 0.85, fill=RGBColor(0xEF, 0xF6, 0xFF))
-text(s, MARGIN + 0.28, 5.95, CONTENT_W - 0.56, 0.55,
-     "12 features × 69 welds = the table part3b.csv, in the column order required by the "
-     "assignment (run, label, A, B, C).",
-     size=11, color=PRIMARY, spacing=1.25)
+card(s, 6.55, 2.00, 6.05, 1.45)
+text(s, 6.78, 2.14, 5.6, 0.26, "PRUNING RULE", size=9, bold=True, color=TEAL)
+text(s, 6.78, 2.42, 5.6, 0.95,
+     "Walk down the F ranking; drop a feature if |r| ≥ 0.9 with one already kept. "
+     "The full training set retains 21 columns.",
+     size=10.5, color=BODY, spacing=1.3)
+card(s, 6.55, 3.55, 6.05, 1.45)
+text(s, 6.78, 3.69, 5.6, 0.26, "WHERE IT IS FITTED", size=9, bold=True, color=TEAL)
+text(s, 6.78, 3.97, 5.6, 0.95,
+     "Inside the pipeline: refitted in every CV fold. Ranking once on the whole training set "
+     "would let validation rows influence the selected columns.",
+     size=10.5, color=BODY, spacing=1.3)
+card(s, 6.55, 5.10, 6.05, 1.10, fill=RGBColor(0xF0, 0xFD, 0xF4))
+text(s, 6.78, 5.22, 5.6, 0.90,
+     "The joint grid search selects k along with the model settings. "
+     "and SVM and KNN end up keeping all 21.",
+     size=10, color=BODY, spacing=1.25)
 footer(s, 4)
 
-# ================================================================== 5 Fisher
-s = new_slide("Part 3c  ·  feature selection", "Which three features separate the classes?",
-              "Fisher's ratio: distance between class centres over the spread inside them")
-card(s, MARGIN, 2.00, 5.50, 1.00)
-text(s, MARGIN + 0.28, 2.24, 0.9, 0.4, "F =", size=18, bold=True, color=INK)
-text(s, MARGIN + 1.00, 2.20, 4.3, 0.6, "( μ₁ − μ₂ )²  /  ( σ₁² + σ₂² )", size=17,
-     color=PRIMARY)
-text(s, MARGIN, 3.18, 5.50, 0.62,
-     "Good–Cold (FR1) and Good–Excessive (FR2);\nkeep the three features with the largest FR1 + FR2.",
-     size=11, color=MUTED, spacing=1.3)
-
-text(s, MARGIN, 4.02, 5.4, 0.24, "SELECTED", size=9, bold=True, color=ACCENT)
-rows = [("a1", "10.30", TEAL, True), ("power_peak", "8.59", BODY, True),
-        ("power_std", "7.84", BODY, True), ("pressure", "7.75", MUTED, False)]
-for i, (name, val, col, taken) in enumerate(rows):
-    y = 4.34 + i * 0.44
-    text(s, MARGIN, y, 3.2, 0.28, name, size=12, bold=taken, color=col)
-    text(s, MARGIN + 3.3, y, 1.5, 0.28, val, size=12, bold=taken, color=col,
-         align=PP_ALIGN.RIGHT)
-    rect(s, MARGIN, y + 0.32, 5.45, 0.008, fill=LINE)
-text(s, MARGIN, 6.28, 5.45, 0.5,
-     "Note: the three are correlated (r = 0.96–0.99) — they are all pressure proxies.",
-     size=10, color=MUTED, spacing=1.2)
-
-figure_card(s, "p3c_3d.png", 6.60, 2.00, 6.00, 4.60,
-            "Three classes in the selected space — clusters touch mid-range")
-footer(s, 5)
-
-# ================================================================== 6 limits
-s = new_slide("Part 3d  ·  monitoring limits", "Where to draw the line, and what it costs",
-              "Good class as the in-control process → limits = mean ± 3 s")
-stat(s, MARGIN, 1.92, 2.5, "35.1 %", "misdetection · power_peak", TEAL)
-stat(s, MARGIN + 2.75, 1.92, 2.5, "43.2 %", "misdetection · a1", AMBER)
-stat(s, MARGIN + 5.50, 1.92, 2.5, "62.2 %", "misdetection · power_std", RED)
-card(s, MARGIN + 8.30, 1.88, 3.53, 1.05, fill=WHITE)
-text(s, MARGIN + 8.52, 2.02, 3.1, 0.85,
-     "0/32 false alarms in the fitted sample.\nHolding out Run 65 changes two counts.",
-     size=10, color=MUTED, spacing=1.25)
-figure_card(s, "p3d_hist.png", MARGIN, 3.12, CONTENT_W, 3.30,
-            "Histograms per class with the Good-class 3σ limits (dashed)")
-text(s, MARGIN, 6.55, CONTENT_W, 0.26,
-     "Bad welds the rule accepts: a1 and power_peak miss excessive welds; power_std misses "
-     "every 20 psi cold weld.",
-     size=10, color=MUTED)
-footer(s, 6)
-
-# ================================================================== 7 sensor
-s = new_slide("Part 3e  ·  sensor analysis", "Peak power misses the fewest defects",
-              "Fisher ratio (FR1 + FR2) of every feature, grouped by sensor")
-card(s, MARGIN, 2.00, 5.75, 3.35)
-text(s, MARGIN + 0.28, 2.18, 5.1, 0.26, "POWER", size=10, bold=True, color=ACCENT)
-for i, (nm, v) in enumerate([("power_peak", 8.59), ("power_std", 7.84),
-                             ("power_mean", 7.79), ("power_slope", 4.80)]):
-    y = 2.58 + i * 0.62
-    text(s, MARGIN + 0.28, y, 2.5, 0.28, nm, size=12, color=BODY)
-    bar_w = 1.85 * v / 10.3
-    rect(s, MARGIN + 2.85, y + 0.04, bar_w, 0.20, fill=ACCENT)
-    text(s, MARGIN + 2.85 + bar_w + 0.10, y, 0.8, 0.28, f"{v:.2f}", size=11,
-         bold=True, color=INK)
-
-card(s, MARGIN + 6.03, 2.00, 5.77, 3.35)
-text(s, MARGIN + 6.31, 2.18, 5.1, 0.26, "FORCE", size=10, bold=True, color=TEAL)
-for i, (nm, v) in enumerate([("a1", 10.30), ("f1", 2.64), ("f2", 0.74), ("a2", 0.54)]):
-    y = 2.58 + i * 0.62
-    text(s, MARGIN + 6.31, y, 2.5, 0.28, nm, size=12, color=BODY)
-    bar_w = 1.85 * v / 10.3
-    fill = TEAL if i == 0 else RGBColor(0x94, 0xA3, 0xB8)
-    rect(s, MARGIN + 8.88, y + 0.04, bar_w, 0.20, fill=fill)
-    text(s, MARGIN + 8.88 + bar_w + 0.10, y, 0.8, 0.28, f"{v:.2f}", size=11,
-         bold=True, color=INK)
-
-card(s, MARGIN, 5.62, CONTENT_W, 0.92, fill=RGBColor(0xEF, 0xF6, 0xFF))
-text(s, MARGIN + 0.28, 5.76, CONTENT_W - 0.56, 0.7,
-     "Peak power has the lowest single-feature miss rate (35.1 %) in this sample. "
-     "The dominant force amplitude a1 has the highest Fisher score.",
-     size=11, color=PRIMARY, spacing=1.25)
-footer(s, 7)
-
-# ================================================================== 8 dataset
-s = new_slide("Part 4  ·  a second dataset", "Steel plate defects: 1941 records, 27 features, 7 classes",
-              "UCI Steel Plates Faults — in-line vision inspection of hot-rolled plate")
-figure_card(s, "p4_classdist.png", MARGIN, 2.02, 6.60, 4.05,
-            "Class distribution: 55 (Dirtiness) … 673 (Other_Faults)")
-for i, (v, lb) in enumerate([("1 941", "defect records"), ("27", "features"),
-                             ("7", "defect classes")]):
-    x = 7.55 + i * 1.70
-    card(s, x, 2.02, 1.55, 1.05)
-    text(s, x + 0.16, 2.16, 1.25, 0.40, v, size=17, bold=True, color=INK)
-    text(s, x + 0.16, 2.60, 1.25, 0.34, lb, size=9, color=MUTED)
-text(s, 7.55, 3.28, 5.05, 0.80,
-     "UCI provides the labels. The documentation does not describe how they were assigned.",
-     size=11, color=MUTED, spacing=1.3)
-card(s, 7.55, 4.22, 5.05, 1.05, fill=RGBColor(0xFF, 0xF7, 0xED))
-text(s, 7.75, 4.38, 4.65, 0.75,
-     "Class sizes differ by about 12 to 1. Macro-F1 gives each class equal weight.",
-     size=10, color=AMBER, spacing=1.25)
-text(s, 7.55, 5.50, 5.05, 0.60,
-     [("Source: archive.ics.uci.edu/dataset/198", {"size": 9, "color": MUTED}),
-      ("CC BY 4.0 · DOI 10.24432/C5J88N", {"size": 9, "color": MUTED})],
-     spacing=1.5)
-footer(s, 8)
-
-# ================================================================== 9 pipeline
-s = new_slide("Part 4  ·  method", "A leak-free pipeline, three classifiers",
-              "Split once, tune inside the training set, touch the test set only at the end")
+# ================================================================== 5 split + leakage
+s = new_slide("Part 4b  ·  protocol", "One split, one test, no information leaks",
+              "Stratified 70 / 30 on 1941 records: 1358 train, 583 test")
 steps = [("1", "Split", "stratified 70 / 30\n1358 / 583 records"),
-         ("2", "Select", "ANOVA F ranking\nPrune at |r| ≥ 0.9"),
+         ("2", "Select", "F ranking + |r| ≥ 0.9\nrefitted per fold"),
          ("3", "Train", "KNN · SVM (RBF) · CART\n5-fold grid search"),
-         ("4", "Evaluate", "confusion matrix\naccuracy + macro-F1")]
+         ("4", "Test", "583 records\ntouched once")]
 bw, bgap = 2.86, 0.28
 for i, (num, name, sub) in enumerate(steps):
     x = MARGIN + i * (bw + bgap)
-    card(s, x, 2.10, bw, 1.90)
-    rect(s, x + 0.26, 2.32, 0.32, 0.32, fill=ACCENT,
+    card(s, x, 2.05, bw, 1.85)
+    rect(s, x + 0.26, 2.27, 0.32, 0.32, fill=ACCENT,
          shape=MSO_SHAPE.ROUNDED_RECTANGLE, radius=0.2)
-    text(s, x + 0.26, 2.37, 0.32, 0.24, num, size=11, bold=True, color=WHITE,
+    text(s, x + 0.26, 2.32, 0.32, 0.24, num, size=11, bold=True, color=WHITE,
          align=PP_ALIGN.CENTER)
-    text(s, x + 0.26, 2.78, bw - 0.48, 0.30, name, size=14, bold=True, color=INK)
-    text(s, x + 0.26, 3.14, bw - 0.48, 0.70, sub, size=10, color=MUTED, spacing=1.25)
+    text(s, x + 0.26, 2.73, bw - 0.48, 0.30, name, size=14, bold=True, color=INK)
+    text(s, x + 0.26, 3.09, bw - 0.48, 0.68, sub, size=10, color=MUTED, spacing=1.25)
     if i < 3:
-        text(s, x + bw + 0.03, 2.85, 0.22, 0.28, "›", size=18, bold=True, color=LINE)
+        text(s, x + bw + 0.03, 2.80, 0.22, 0.28, "›", size=18, bold=True, color=LINE)
 
-card(s, MARGIN, 4.30, CONTENT_W, 1.15, fill=RGBColor(0xF0, 0xFD, 0xF4))
-text(s, MARGIN + 0.28, 4.44, 5.0, 0.26, "NO DATA LEAKAGE", size=10, bold=True,
-     color=TEAL)
-text(s, MARGIN + 0.28, 4.72, CONTENT_W - 0.56, 0.62,
-     "Ranking, pruning, scaling and feature selection are fitted inside each training fold. "
-     "The full training set retains 21 features after pruning.",
-     size=11, color=BODY, spacing=1.25)
-
-text(s, MARGIN, 5.70, CONTENT_W, 0.80,
+card(s, MARGIN, 4.15, 5.85, 1.35, fill=RGBColor(0xF0, 0xFD, 0xF4))
+text(s, MARGIN + 0.26, 4.28, 5.3, 0.26, "WHY STRATIFIED", size=9, bold=True, color=TEAL)
+text(s, MARGIN + 0.26, 4.55, 5.3, 0.85,
+     "Smallest class = 55 records. A plain random split could leave it almost absent from the "
+     "test set and make the confusion matrices meaningless.",
+     size=10, color=BODY, spacing=1.25)
+card(s, 6.75, 4.15, 5.85, 1.35, fill=RGBColor(0xEF, 0xF6, 0xFF))
+text(s, 7.01, 4.28, 5.3, 0.26, "WHY NO LEAKAGE", size=9, bold=True, color=ACCENT)
+text(s, 7.01, 4.55, 5.3, 0.85,
+     "Scaler, pruning and k-selection all live in the pipeline; the test set is never used for "
+     "a decision until the final table.",
+     size=10, color=BODY, spacing=1.25)
+text(s, MARGIN, 5.75, CONTENT_W, 0.80,
      [("Search space", {"size": 10, "bold": True, "color": ACCENT}),
-      ("k ∈ {6, 8, 10, 12, 15, 18, all}   ·   SVM C ∈ {1, 3, 10, 30}, "
-       "γ ∈ {scale, 0.02, 0.05, 0.1}",
+      ("k in {6 … 18, all}  ·  KNN neighbours in {3 … 21}, weights {uniform, distance}  ·  "
+       "SVM C in {1, 3, 10, 30}, gamma in {scale, 0.02, 0.05, 0.1}  ·  tree depth in {5 … 12, None}",
        {"size": 10, "color": MUTED})],
      spacing=1.5)
-footer(s, 9)
+footer(s, 5)
 
-# ================================================================== 10 results
-s = new_slide("Part 4  ·  results", "The SVM wins — and the gap to KNN is significant",
+# ================================================================== 6 classifiers
+s = new_slide("Part 4b  ·  the three classifiers", "Three different biases on the same features",
+              "All standardised inside the pipeline; hyper-parameters tuned by 5-fold CV")
+models = [
+    ("KNN", "local voting", ACCENT,
+     ["k = 3 … 21 neighbours", "uniform / distance weights", "no training cost",
+      "sensitive to irrelevant features"]),
+    ("SVM (RBF)", "wide margin in a lifted space", PRIMARY,
+     ["C = 1 … 30 (margin strength)", "gamma = scale, 0.02, 0.05, 0.1", "handles overlapping classes",
+      "decision boundary is smooth"]),
+    ("CART", "axis-aligned rules", TEAL,
+     ["max_depth = 5 … 12, None", "min_samples_leaf = 1, 3, 5", "rules are directly readable",
+      "one tree has limited capacity"]),
+]
+cw, gap = 3.86, 0.32
+for i, (name, tag, col, items) in enumerate(models):
+    x = MARGIN + i * (cw + gap)
+    card(s, x, 2.05, cw, 3.40)
+    rect(s, x, 2.05, cw, 0.06, fill=col)
+    text(s, x + 0.28, 2.26, cw - 0.56, 0.32, name, size=15, bold=True, color=INK)
+    text(s, x + 0.28, 2.60, cw - 0.56, 0.30, tag, size=10, color=MUTED)
+    for j, it in enumerate(items):
+        rect(s, x + 0.28, 3.10 + j * 0.52 + 0.10, 0.08, 0.08, fill=col)
+        text(s, x + 0.50, 3.10 + j * 0.52, cw - 0.78, 0.46, it, size=10.5, color=BODY,
+             spacing=1.2)
+card(s, MARGIN, 5.62, CONTENT_W, 0.85, fill=RGBColor(0xF8, 0xFA, 0xFC))
+text(s, MARGIN + 0.28, 5.76, CONTENT_W - 0.56, 0.60,
+     "The point is not which algorithm is fashionable: it is that the three have different "
+     "failure modes, so their comparison says something about the data.",
+     size=10.5, color=MUTED, spacing=1.25)
+footer(s, 6)
+
+# ================================================================== 7 results
+s = new_slide("Part 4c  ·  results", "The SVM wins, and the gap to KNN is significant",
               "Held-out test set: 583 defect records, used exactly once")
 figure_card(s, "p4_confusion.png", MARGIN, 1.95, CONTENT_W, 2.90,
-            "Confusion matrices — frequent confusions involve Other_Faults, Bumps and Pastry")
-
+            "Confusion matrices — errors concentrate on Other_Faults ↔ Bumps ↔ Pastry")
 rows = [("Model", "k", "CV acc.", "Test acc.", "Macro-F1"),
         ("SVM (RBF)", "all", "0.742", "0.772", "0.802"),
         ("KNN", "all", "0.724", "0.736", "0.768"),
@@ -423,35 +366,90 @@ for i, row in enumerate(rows):
         bold = (i <= 1)
         col = INK if i == 0 else (TEAL if i == 1 else BODY)
         text(s, colx[j], y, 1.5, 0.28, cell, size=11, bold=bold, color=col)
-
-card(s, 8.85, 4.98, 3.73, 1.22, fill=WHITE)
-text(s, 9.08, 5.12, 3.3, 1.30,
-     "SVM beats KNN by 3.6 pp on the same 583 records\n(exact McNemar, p = 0.028).",
+card(s, 8.85, 4.98, 3.73, 1.35, fill=WHITE)
+text(s, 9.08, 5.10, 3.3, 1.15,
+     "SVM beats KNN by 3.6 pp on the same 583 records\n(exact McNemar: 52 vs 31, p = 0.028).",
      size=10, color=MUTED, spacing=1.3)
+footer(s, 7)
+
+# ================================================================== 8 per-class
+s = new_slide("Part 4c  ·  where the errors sit", "F1 varies across defect types",
+              "Per-class F1 on the test set — the aggregate accuracy hides this")
+figure_card(s, "p4_f1.png", MARGIN, 2.02, 7.40, 3.60,
+            "Per-class F1 of the three classifiers")
+card(s, 8.30, 2.02, 4.28, 3.60)
+text(s, 8.55, 2.18, 3.8, 0.26, "READING IT", size=9, bold=True, color=ACCENT)
+lines = [("Easy", TEAL), ("K_Scatch 0.93, Stains 0.93, Z_Scratch 0.85.", None),
+         ("Hard", AMBER), ("Pastry 0.66, Bumps 0.70, Other_Faults 0.71.", None),
+         ("Label provenance", RED), ("UCI does not describe the label assignment procedure.", None)]
+y = 2.50
+for txt, col in lines:
+    if col is not None:
+        text(s, 8.55, y, 3.8, 0.24, txt.upper(), size=9, bold=True, color=col)
+        y += 0.28
+    else:
+        text(s, 8.55, y, 3.8, 0.62, txt, size=10, color=BODY, spacing=1.25)
+        y += 0.72
+text(s, MARGIN, 5.78, CONTENT_W, 0.60,
+     "Frequent confusions include Other_Faults with Bumps, "
+     "and Pastry predicted as Other_Faults.",
+     size=10.5, color=MUTED, spacing=1.3)
+footer(s, 8)
+
+# ================================================================== 9 curves
+s = new_slide("Part 4c  ·  error curves", "Sensitivity to model settings",
+              "Five-fold cross-validation with one setting varied per panel")
+figure_card(s, "p4_errors.png", MARGIN, 2.02, 8.00, 3.90,
+            "Error vs number of features, KNN neighbours, SVM C, tree depth")
+card(s, 8.80, 2.02, 3.78, 3.90)
+text(s, 9.02, 2.18, 3.4, 0.26, "WHAT IT TELLS US", size=9, bold=True, color=ACCENT)
+notes = [("k (features)", "At C = 10 and gamma = 0.05, error changes little from k = 15 to 18."),
+         ("KNN neighbours", "Error is lowest at 5 neighbours."),
+         ("SVM C", "With gamma = 0.05, the minimum shown occurs at C = 3."),
+         ("Tree depth", "The plotted slice reaches its minimum at depth 9.")]
+y = 2.50
+for head, body in notes:
+    text(s, 9.02, y, 3.4, 0.24, head, size=10, bold=True, color=INK)
+    text(s, 9.02, y + 0.24, 3.4, 0.55, body, size=9.5, color=MUTED, spacing=1.2)
+    y += 0.84
+text(s, MARGIN, 6.08, CONTENT_W, 0.50,
+     "The joint search selects unrestricted depth and k = 15 for CART. "
+     "The tree-depth panel uses all features retained by pruning.",
+     size=10, color=MUTED, spacing=1.25)
+footer(s, 9)
+
+# ================================================================== 10 take-aways
+s = new_slide("Conclusion", "What we would hand to the line engineer")
+items = [
+    ("Use SVM(RBF) on the 21 pruned features",
+     "77.2 % accuracy and 0.80 macro-F1; 3.6 points above KNN (significant on this split, "
+     "p = 0.028) and 7.0 above a single tree."),
+    ("Feature selection has to live inside the pipeline",
+     "Refit the ranking and pruning within each CV training fold. "
+     "This keeps the validation labels out of feature selection."),
+    ("Track errors by defect class",
+     "Check Other_Faults, Bumps and Pastry during validation on new records. "
+     "These classes show frequent confusions on the held-out set."),
+    ("Scope",
+     "The model classifies recorded defect types. "
+     "Deployment requires validation on new production data."),
+]
+for i, (head, body) in enumerate(items):
+    y = 1.95 + i * 1.22
+    rect(s, MARGIN, y, 0.05, 0.74, fill=ACCENT if i < 3 else TEAL)
+    text(s, MARGIN + 0.30, y, 6.4, 0.30, head, size=13, bold=True, color=INK)
+    text(s, MARGIN + 0.30, y + 0.34, 11.4, 0.66, body, size=10.5, color=MUTED, spacing=1.25)
 footer(s, 10)
 
-# ================================================================== 11 recommendation
-s = new_slide("Part 4  ·  model selection", "Validation curves and model recommendation",
-              "Each panel varies one setting and uses only training folds")
-figure_card(s, "p4_errors.png", MARGIN, 2.02, 7.1, 4.65,
-            "SVM feature-count curve uses C = 10 and gamma = 0.05")
-for y, title, body in [
-    (2.12, "Final model", "RBF SVM with C = 30 and gamma = 0.02. The joint search keeps all 21 retained features."),
-    (3.62, "Test performance", "77.2 % accuracy and 0.802 macro-F1. The SVM leads KNN by 3.60 percentage points."),
-    (5.12, "Scope", "Classifies seven recorded defect types. Validate on new production data before deployment."),
-]:
-    text(s, 8.16, y, 4.35, 0.28, title, size=13, bold=True, color=INK)
-    text(s, 8.16, y + 0.37, 4.35, 0.90, body, size=12, color=BODY, spacing=1.25)
-footer(s, 11)
-
-# ================================================================== 12 thanks
+# ================================================================== 11 thanks
 s = prs.slides.add_slide(BLANK)
 rect(s, 0, 0, W, H, fill=INK)
 rect(s, 0, 0, 0.16, H, fill=ACCENT)
-text(s, 1.15, 2.80, 11.0, 0.9, "Thank you", size=42, bold=True, color=WHITE)
-text(s, 1.15, 3.80, 11.0, 0.45, "Questions are welcome", size=17, color=PALE)
-rect(s, 1.15, 4.55, 1.5, 0.05, fill=ACCENT)
-text(s, 1.15, 4.85, 11.0, 0.35, "Group 1  ·  ME 453 Fall 2026", size=11, color=MUTED)
+text(s, 1.15, 2.75, 11.0, 0.9, "Thank you", size=42, bold=True, color=WHITE)
+text(s, 1.15, 3.75, 11.0, 0.45, "Questions are welcome", size=17, color=PALE)
+rect(s, 1.15, 4.50, 1.5, 0.05, fill=ACCENT)
+text(s, 1.15, 4.80, 11.0, 0.35, "Group 1  ·  ME 453 Fall 2026  ·  Part 4", size=11,
+     color=MUTED)
 
 prs.save(OUT)
 print(f"wrote {OUT}  ({len(prs.slides._sldIdLst)} slides)")
