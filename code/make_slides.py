@@ -54,7 +54,7 @@ def dup(src):
     for shp in list(dest.shapes):
         shp._element.getparent().remove(shp._element)
     for shp in src.shapes:
-        dest.shapes._spTree.append(copy.deepcopy(shp._element))
+        dest.shapes._spTree.insert_element_before(copy.deepcopy(shp._element), "p:extLst")
     for ss, ds in zip(src.shapes, dest.shapes):
         if ss.shape_type == MSO_SHAPE_TYPE.PICTURE:
             blip = ds._element.xpath(".//a:blip")[0]
@@ -478,9 +478,12 @@ tb(c, 1.3, 6.15, 10.7, 0.35, "Group 1  ·  ME 453 Fall 2026  ·  Part 4", size=1
    color=GREY, align=PP_ALIGN.CENTER)
 
 # ---- drop the two remaining prototypes (the title slide stays, it is slide 1) ----
+# the slide part must be unreachable afterwards, so remove the relationship as well
 sldIdLst = prs.slides._sldIdLst
 for sldId in list(sldIdLst)[1:3]:
+    rId = sldId.get(qn("r:id"))
     sldIdLst.remove(sldId)
+    prs.part.drop_rel(rId)
 
 prs.save(OUT)
 print(f"wrote {OUT}  ({len(prs.slides._sldIdLst)} slides)")
