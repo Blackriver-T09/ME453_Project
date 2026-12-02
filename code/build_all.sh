@@ -37,6 +37,8 @@ mv _tmp_full.ipynb notebooks/full_work.ipynb
 echo "   executed notebooks/full_work.ipynb"
 
 echo "== 5/6 slides + report =="
+pdfimages -f 2 -l 2 -png "docs/Project - ME 453 - Fall 2026.pdf" build/figs/p2
+mv build/figs/p2-000.png build/figs/p2_0.png
 $PY code/make_slides.py
 $PY code/make_report.py
 

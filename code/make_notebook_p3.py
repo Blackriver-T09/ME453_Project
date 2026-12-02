@@ -151,7 +151,7 @@ axes[1].plot(tf, yf, lw=0.5)
 for x in (tf[c], tf[d]):
     axes[1].axvline(x, color="crimson", ls="--", lw=1.4)
 axes[1].set_xlabel("time [s]")
-axes[1].set_ylabel("force [N]")
+axes[1].set_ylabel("force signal [recorded units]")
 axes[1].set_title(f"Force signal (run {run_demo}): raw signal with main-weld boundaries")
 
 fig.tight_layout()
@@ -159,8 +159,8 @@ plt.show()""")
 
 md(r"""**Does the algorithm work?** Over all 69 experiments the power segment starts between 0.018 and
 0.031 s and ends between 0.297 and 0.298 s (length 0.267–0.280 s; the 5 % threshold trims the power
-ramp-up), and the force segment is 0.291–0.307 s long, i.e. always the programmed 0.3 s weld time.
-The segmentation is therefore stable over the whole 10–75 psi range.""")
+ramp-up), and the force segment is 0.291–0.307 s long, close to the programmed 0.3 s weld time.
+The detected force windows have similar lengths across the 10–75 psi range.""")
 
 # ------------------------------------------------------------------ 3b
 md(r"""## Part 3b — Feature generation (8 points)
@@ -195,8 +195,8 @@ the ±2 kHz neighbourhood of the 1st peak has been blanked out.
 
 | Feature | Definition |
 |---|---|
-| `f1` / `a1` | Frequency (Hz) / amplitude (N) of the 1st peak |
-| `f2` / `a2` | Frequency (Hz) / amplitude (N) of the 2nd peak |
+| `f1` / `a1` | Frequency (Hz) / amplitude (recorded units) of the 1st peak |
+| `f2` / `a2` | Frequency (Hz) / amplitude (recorded units) of the 2nd peak |
 
 The dominant peak is near 20 kHz in 68 runs (19.958–20.059 kHz). Run 67 has its dominant peak at
 10.021 kHz and its second peak near 20 kHz. Eight other runs have a second peak near 10 kHz.
@@ -415,8 +415,7 @@ md(r"""**Reading the results**
   **including all ten of the 20 psi cold welds**.
 - The in-sample false-alarm count is 0/32 for each feature. The leave-one-out check gives 0/32
   for `a1` and 1/32 each for `power_peak` and `power_std`, both on run 65 at 75 psi.
-- Because no single feature separates the classes, the next step is a rule that uses several features
-  jointly (Part 4).""")
+- Part 4 evaluates supervised classifiers on a separate steel defect dataset.""")
 
 # ------------------------------------------------------------------ 3e
 md(r"""## Part 3e — Sensor analysis (2 points)
@@ -428,20 +427,13 @@ Fisher's ratio (FR1 + FR2) of the two sensor families:
 | Power | `power_peak` / `power_std` / `power_mean` / `power_slope` | 8.59 / 7.84 / 7.79 / 4.80 |
 | Force | `a1` / `f1` / `f2` / `a2` | 10.30 / 2.64 / 0.74 / 0.54 |
 
-Conclusion: **the power signal is the more useful one for quality monitoring.**
+For these runs, **peak power has the lowest single-feature miss rate, while the force amplitude
+`a1` has the highest Fisher score.**
 
-1. Three of the four power features reach $F>5$, so their discrimination is consistent; for the force
-   signal `a1` (the dominant spectral peak amplitude) has the highest Fisher ratio. Both peak
-   frequencies have $F<3$ in this dataset. On the accept/reject side the best
-   single limit is also a power feature (`power_peak`, 35.1 % misdetection versus 43.2 % for `a1` and
-   62.2 % for `power_std`), so the two criteria agree on "power first" but disagree on *which* power
-   feature. Note also that `power_std` alone accepts all ten 20 psi cold welds, so it should not be
-   used on its own.
-2. The power trace measures electrical demand during the weld. The force spectrum captures
-   vibration at the sensor.
-
-That said, the force `a1` is the single most discriminative feature (FR1 + FR2 = 10.30), so the
-recommended set-up is the power features as the primary monitoring signal with `a1` as a complement.""")
+The individual limits miss 13/37 defects for `power_peak`, 16/37 for `a1` and
+23/37 for `power_std`. These counts reflect the pooled pressure distribution.
+The dominant force amplitude is a candidate for a combined rule. Use new runs to
+compare performance at each pressure.""")
 
 code(r"""summary = fisher.copy()
 summary["group"] = ["B" if f.startswith("power") else

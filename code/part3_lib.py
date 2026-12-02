@@ -205,7 +205,7 @@ def plot_segment_examples(df, run=None):
     for x in (ex["fo_start"], ex["fo_end"]):
         axes[1].axvline(x, color="crimson", ls="--", lw=1.4)
     axes[1].set_xlabel("time [s]")
-    axes[1].set_ylabel("force [N]")
+    axes[1].set_ylabel("force signal [recorded units]")
     axes[1].set_title(f"Force signal, run {ex['run']}: auto-detected main-weld segment")
 
     fig.tight_layout()

@@ -26,17 +26,7 @@ md(r"""# ME 453 Fall 2026 — Project Part 4
 NetID: jc152
 Group: (as assigned)
 
-> How to run: launch Jupyter from the project root (the folder that contains `data/`).
-
-**Dataset**: UCI Machine Learning Repository — *Steel Plates Faults*.
-Downloaded from https://archive.ics.uci.edu/dataset/198/steel+plates+faults and extracted to
-`data/part4/` (`Faults.NNA` is the data, `Faults27x7_var` the column names).
-
-**Process background**: hot-rolled steel plates leave the mill and pass an in-line vision system.
-Image processing yields 27 geometric/luminometric descriptors of every defect region (position,
-perimeter, area, luminosity, plate thickness, steel grade, …), and the inspectors classify each
-defect into one of seven types (Pastry, Z_Scratch, K_Scatch, Stains, Dirtiness, Bumps, Other_Faults).
-The label is therefore the inspector's visual judgement.""")
+> How to run: launch Jupyter from the project root (the folder that contains `data/`).""")
 
 code(r"""%matplotlib inline
 import os
@@ -64,10 +54,23 @@ plt.rcParams.update({"figure.dpi": 100, "font.size": 10,
 
 DATA = os.path.join("data", "part4", "Faults.NNA")
 VARS = os.path.join("data", "part4", "Faults27x7_var")
+FIG_DIR = os.path.join("build", "figs")
+OUT_DIR = os.path.join("build", "out")
+os.makedirs(FIG_DIR, exist_ok=True)
+os.makedirs(OUT_DIR, exist_ok=True)
 """)
 
 # ------------------------------------------------------------------ load
 md(r"""## 4.0 — Load and explore the data
+
+**Dataset**: UCI Machine Learning Repository — *Steel Plates Faults* (doi:10.24432/C5J88N).
+Downloaded from https://archive.ics.uci.edu/dataset/198/steel+plates+faults and extracted to
+`data/part4/` (`Faults.NNA` is the data, `Faults27x7_var` the column names).
+
+**Process background**: hot-rolled steel plates leave the mill and pass an in-line vision system.
+Image processing yields 27 geometric/luminometric descriptors of every defect region (position,
+perimeter, area, luminosity, plate thickness, steel grade, …). The dataset provides one of seven
+defect labels per record. UCI does not document who assigned the labels or the criteria they used.
 
 27 features + 7 one-hot label columns.""")
 
@@ -91,13 +94,15 @@ counts.plot(kind="bar", color="#4C72B0")
 plt.ylabel("count")
 plt.title("Class distribution (n = 1941)")
 plt.xticks(rotation=30, ha="right")
+plt.tight_layout()
+plt.savefig(os.path.join(FIG_DIR, "p4_classdist.png"), dpi=180)
 plt.show()""")
 
 # --------------------------------------------------------- split
 md(r"""## 4.0 — Train/test split
 
 A **stratified 70/30 split** is used. The class sizes differ by a factor of 12 (55–673), and
-stratification keeps the class proportions identical in both parts; random seed 0 makes the result
+stratification keeps the class proportions close in both parts. Random seed 0 makes the result
 reproducible. Inside the training set, **5-fold stratified cross-validation** drives the feature count
 and the hyper-parameters, and the test set is used only once, at the very end.""")
 
@@ -115,20 +120,20 @@ md(r"""## Part 4a — Feature selection (10 points)
 1. **ANOVA F ranking**: for every feature compute the one-way ANOVA F statistic (between-class mean
    square over within-class mean square); the larger F, the more the class means differ.
 2. **Correlation pruning**: visit the features in decreasing order of F and drop any feature whose
-   maximum absolute correlation with an already-retained feature exceeds 0.9. This removes the many
-   collinear descriptors of the same size effect (`Pixels_Areas`, `LogOfAreas`, `X_Perimeter`, …).
-3. **SelectKBest(k)**: the final number of features is taken from the 5-fold cross-validation error
-   curve; different classifiers may use different k.
+   maximum absolute correlation with an already-retained feature is at least 0.9. For example,
+   it removes `X_Perimeter` and retains `Pixels_Areas` and `LogOfAreas` on the full training set.
+3. **SelectKBest(k)**: the 5-fold grid search chooses the feature count and model settings
+   jointly for each classifier.
 
 **Note on leakage**: the F ranking and the pruning are wrapped in a small scikit-learn transformer
 (`CorrPrune` below) that sits **inside** the `Pipeline`, so it is refitted from scratch in every
 cross-validation fold and again when the model is refitted on the whole training set. Ranking the
 features once on the complete training set and then cross-validating would let the validation folds
-influence the selected columns; on this data set 3 of the 5 folds keep a different column set, so the
-effect is real rather than theoretical.""")
+influence the selected columns. Fitting the pruning step separately allows the retained feature
+set to vary across folds.""")
 
 code(r"""class CorrPrune(BaseEstimator, TransformerMixin):
-    '''ANOVA-F ranking + |r| > 0.9 pruning, refitted inside every CV fold.'''
+    '''ANOVA-F ranking + |r| >= 0.9 pruning, refitted inside every CV fold.'''
 
     def __init__(self, thresh=0.9):
         self.thresh = thresh
@@ -154,8 +159,8 @@ prune_view = CorrPrune().fit(Xtr.values, ytr)
 print("27 ->", len(prune_view.keep_), "features retained after correlation pruning")
 
 F_all = pd.Series(prune_view.scores_, index=Xtr.columns).sort_values(ascending=False)
-kept_mask = [i in set(prune_view.keep_.tolist()) for i in range(len(Xtr.columns))]
-pd.DataFrame({"F_score": F_all.round(2), "kept": kept_mask})""")
+kept_features = Xtr.columns[prune_view.keep_]
+pd.DataFrame({"F_score": F_all.round(2), "kept": F_all.index.isin(kept_features)})""")
 
 # --------------------------------------------------------- 4b
 md(r"""## Part 4b — Classification (15 points)
@@ -224,6 +229,13 @@ for name, gs in best.items():
 summary = pd.DataFrame(res).sort_values("test accuracy", ascending=False)
 summary.round(4)""")
 
+code(r"""tree = best["CART"].best_estimator_
+tree_features = Xtr.columns[tree["prune"].keep_][tree["select"].get_support()]
+tree_importance = pd.Series(tree["clf"].feature_importances_, index=tree_features,
+                            name="importance").sort_values(ascending=False)
+tree_importance.to_csv(os.path.join(OUT_DIR, "p4_tree_importance.csv"), index_label="feature")
+tree_importance.head().round(4)""")
+
 md(r"""### Is the SVM–KNN gap real?
 
 Cross-validation folds are not independent samples of the *difference* between two models, so a
@@ -246,9 +258,9 @@ print(f"accuracy gap = {(accuracy_score(yte, preds['SVM']) - accuracy_score(yte,
 
 md(r"""### Error plots
 
-The four panels show the cross-validated error against the key hyper-parameters, which is how
-under- and over-fitting are diagnosed: the number of features k, the number of KNN neighbours, the
-SVM margin parameter C and the tree depth.""")
+Each panel varies one setting and holds the others fixed. The SVM feature count curve uses
+C = 10 and gamma = 0.05 and covers k = 4 to 18. These curves illustrate sensitivity.
+The joint grid search above selects the final settings.""")
 
 code(r"""def error_curve(param_name, values, clf, fixed):
     errs = []
@@ -297,6 +309,7 @@ axes[1, 1].set_xlabel("max_depth")
 axes[1, 1].set_title("CART: error vs max_depth")
 
 fig.tight_layout()
+fig.savefig(os.path.join(FIG_DIR, "p4_errors.png"), dpi=180)
 plt.show()""")
 
 # --------------------------------------------------------- 4c
@@ -313,6 +326,7 @@ for ax, name in zip(axes, ["KNN", "SVM", "CART"]):
     ax.set_title(f"{name} (acc = {accuracy_score(yte, preds[name]):.3f})")
     ax.grid(False)
 fig.tight_layout()
+fig.savefig(os.path.join(FIG_DIR, "p4_confusion.png"), dpi=180)
 plt.show()""")
 
 code(r"""for name in ["KNN", "SVM", "CART"]:
@@ -331,6 +345,8 @@ plt.ylabel("F1 score (per class)")
 plt.title("Per-class F1 comparison")
 plt.xticks(rotation=25, ha="right")
 plt.ylim(0, 1)
+plt.tight_layout()
+plt.savefig(os.path.join(FIG_DIR, "p4_f1.png"), dpi=180)
 plt.show()
 
 f1_table.round(3)""")
@@ -339,16 +355,14 @@ md(r"""## Conclusion (Part 4c)
 
 - **Best combination: SVM(RBF, C = 30, gamma = 0.02) on all 21 pruned features** — highest CV
   accuracy (0.7415), highest test accuracy (0.7719) and highest macro-F1 (0.8016). KNN is 3.6 points
-  behind on the test set and CART is 10.1 points behind, so the single tree is clearly the weakest: one
-  axis-aligned tree does not have enough capacity for seven overlapping classes.
+  behind on the test set and CART is 7.03 percentage points behind.
 - The gap to KNN is **statistically significant on this test split** (exact McNemar, p ≈ 0.028), so the
   earlier worry that the two models are indistinguishable came from comparing cross-validation folds,
   which is not a valid test of a difference.
-- The error curve against k rises sharply below k ≈ 10 and flattens from k ≈ 18, so the top features of
-  the ANOVA ranking already carry the information and the grid ends up keeping the whole pruned set.
-- The remaining errors are concentrated between `Other_Faults`, `Bumps` and `K_Scatch`: their
-  geometric/luminometric descriptors overlap heavily, and `Other_Faults` is a catch-all class whose
-  labels are themselves heterogeneous (and undocumented — see the data-set section).
+- With C = 10 and gamma = 0.05, the SVM error changes little between k = 15 and k = 18.
+  The joint search selects all retained features with C = 30 and gamma = 0.02.
+- Frequent confusions include `Other_Faults` with `Bumps` and `Pastry`. The dataset documentation
+  leaves the cause of the overlap open.
 - Recommendation: **SVM(RBF) on the 21 pruned features** is the best value (short training time, highest
   accuracy); KNN is a good fast baseline for on-line deployment, while CART is only worth keeping as an
   interpretable auxiliary rule.""")

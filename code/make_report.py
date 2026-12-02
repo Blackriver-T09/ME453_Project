@@ -46,26 +46,40 @@ def fisher_rows():
 
 
 def appendix_a():
-    """part3b.csv split into two readable tables."""
-    small = feat.copy()
-    for c in FEATS:
-        small[c] = small[c].map(lambda v: f"{v:.4g}")
+    """Give each feature family its own table with units."""
+    groups = [
+        ("Group A — Process outputs",
+         ["Pressure (psi)", "Pre-height (mm)", "Height (mm)", "Change (mm)"]),
+        ("Group B — Power",
+         ["Mean (W)", "Peak (W)", "SD (W)", "Slope (W/s)"]),
+        ("Group C — Force spectrum",
+         ["f1 (Hz)", "a1 (recorded units)", "f2 (Hz)", "a2 (recorded units)"]),
+    ]
+    sections = []
+    for i, (title, headers) in enumerate(groups):
+        columns = FEATS[4*i:4*(i+1)]
+        rows = [
+            (str(r["run"]), r["label"], *(f"{r[c]:.4g}" for c in columns))
+            for _, r in feat.iterrows()
+        ]
+        sections.append(f"## {title}\n\n" + md_table(["Run", "Label"] + headers, rows))
+    return "\n\n".join(sections)
 
-    t1 = ["| " + " | ".join(["Run", "Label"] + FEATS[:8]) + " |",
-          "|" + "|".join(["---"] * 10) + "|"]
-    for _, r in small.iterrows():
-        t1.append("| " + " | ".join([str(r["run"]), r["label"]] +
-                                    [r[c] for c in FEATS[:8]]) + " |")
 
-    t2 = ["| " + " | ".join(["Run", "Label"] + FEATS[8:]) + " |",
-          "|" + "|".join(["---"] * 6) + "|"]
-    for _, r in small.iterrows():
-        t2.append("| " + " | ".join([str(r["run"]), r["label"]] +
-                                    [r[c] for c in FEATS[8:]]) + " |")
-    return "\n".join(t1), "\n".join(t2)
-
-
-appA1, appA2 = appendix_a()
+limits = mon.set_index("feature")
+alarm = ((feat[limits.index] < limits["lower"]) |
+         (feat[limits.index] > limits["upper"])).any(axis=1)
+good = feat["label"].eq("Good")
+combined_missed = (~alarm & ~good).sum()
+combined_false_alarms = (alarm & good).sum()
+combined_result = (
+    f"{combined_missed}/{(~good).sum()} ({combined_missed / (~good).sum():.1%}) "
+    f"with {combined_false_alarms}/{good.sum()} false alarms in the fitted sample."
+)
+tree_importance = pd.read_csv(os.path.join(ROOT, "build", "out", "p4_tree_importance.csv"))
+tree_top = ", ".join(
+    f"`{row.feature}` ({row.importance:.1%})" for row in tree_importance.head(4).itertuples()
+)
 
 report = r"""---
 title: "ME 453 Fall 2026 — Project Report"
@@ -159,9 +173,8 @@ the main-weld segment is the **last** vibration burst.
 The algorithm is implemented in the submitted notebook (`power_main_weld`, `force_main_weld`).
 Applied to all 69 experiments it returns, for the power signals, a start between 0.018 and
 0.031 s and an end between 0.297 and 0.298 s (segment length 0.267–0.280 s — the 5 % threshold
-trims the power ramp-up), and, for the force signals, segments of 0.291–0.307 s, i.e. always
-the 0.3 s that the welder was programmed to use. This shows that the segmentation is robust
-over the whole 10–75 psi range.
+trims the power ramp-up). The detected force segments last 0.291–0.307 s, close to the
+programmed 0.3 s across the 10–75 psi range.
 
 ![Main-weld segment detected automatically on a power signal (top) and a force signal (bottom), run 2. The dashed red lines are the detected boundaries.](figs/p3a_segments.png){width=92%}
 
@@ -198,16 +211,17 @@ they gave much lower Fisher ratios (≤ 4) and were not retained.
 
 **Group C — frequency-domain features of the force signal (4 features).**
 
-The main-weld segment is linearly detrended, mean-removed, Hann-windowed and transformed with
-an FFT (Δf ≈ 3.3 Hz). Amplitude peaks below 100 Hz are trend leakage and are ignored. The
+Force amplitudes use the recorded signal units because the supplied force files have no
+unit header or calibration. The main-weld segment is linearly detrended, mean-removed,
+Hann-windowed and transformed with an FFT (Δf ≈ 3.3 Hz). Frequencies below 100 Hz are excluded. The
 first peak is the global maximum of the spectrum; the second peak is the maximum after a
 ±2 kHz neighbourhood around the first peak has been blanked out (so that the same peak is not
 counted twice).
 
 | Feature | Definition | Relevance to quality |
 |---|---|---|
-| `f1`, `a1` | Frequency (Hz) and amplitude (N) of the 1st peak | Dominant spectral component of the force signal during welding |
-| `f2`, `a2` | Frequency (Hz) and amplitude (N) of the 2nd peak | Strongest component outside the masked band, commonly near 40 kHz |
+| `f1`, `a1` | Frequency (Hz) and amplitude (recorded units) of the 1st peak | Dominant spectral component of the force signal during welding |
+| `f2`, `a2` | Frequency (Hz) and amplitude (recorded units) of the 2nd peak | Strongest component outside the masked band, commonly near 40 kHz |
 
 The dominant peak is near the 20 kHz drive in 68 runs (19.958–20.059 kHz). Run 67 has its dominant
 peak at 10.021 kHz and its second peak near 20 kHz. Eight other runs have their second peak near
@@ -297,14 +311,17 @@ fitted on 31 good welds are applied to the held-out good weld. The result is 0/3
 and 1/32 for both `power_peak` and `power_std`. Both flag run 65 at 75 psi
 (`power_peak`: 4656 W > UCL 4503 W. `power_std`: 1007 W > UCL 974 W).
 
-To separate the behaviour of the *rule* from the behaviour of the *data*, a multivariate
-Hotelling $T^2$ chart was also built on the same three features (Good-class mean and
-covariance, 99.73 % limit $\chi^2_{3,0.9973}=14.16$). It flags 19/21 cold and 4/16 excessive
-welds and no good weld, i.e. a misdetection rate of **37.8 %**. That is *worse* than the best
-single feature (`power_peak`, 35.1 %) and better than `a1` (43.2 %), so combining the three
-correlated features buys nothing here: the limitation is the information content of the signals,
-not the form of the limit. The reason is visible in the
-pressure distribution of the classes:
+As an exploratory comparison, we computed Hotelling $T^2$ from the three selected features,
+using the mean and covariance of the 32 good runs. At the large-sample chi-square threshold
+($\chi^2_{3,0.9973}=14.16$), the rule flags 19/21 cold and 4/16 excessive welds and no good welds.
+It misses 14/37 defects (37.8 %). A second rule flags a weld whenever any of the original three
+univariate limits is crossed. Its miss count is """ + combined_result + r"""
+The best single feature misses 13/37. These comparisons use the fitted sample. Future comparisons
+should use held-out welds and compare miss rates at the same false-alarm rate. For new independent
+observations, a Phase II $F$ limit accounts for the estimated mean and covariance under multivariate
+normality (see [NIST](https://www.itl.nist.gov/div898/handbook/pmc/section5/pmc5434.htm)).
+
+The grade distribution also varies with welding pressure:
 
 | Pressure [psi] | 10 | 20 | 30 | 40 | 50 | 60 | 75 |
 |---|---|---|---|---|---|---|---|
@@ -312,12 +329,9 @@ pressure distribution of the classes:
 | Good | – | – | 8 | 10 | 10 | 3 | 1 |
 | Excessive | – | – | – | – | – | 7 | 9 |
 
-The same pressure level produces both good and bad welds (30 psi: 8 good + 2 cold; 60 psi:
-3 good + 7 excessive), so no static limit — univariate or multivariate, and no
-pressure-conditioned limit either, since the good class has no data at 10–20 psi — can
-separate the classes perfectly. This is the main practical lesson of Part 3d, and it motivates
-a supervised classifier that uses the joint distribution of all twelve features and of the
-pressure level, which is exactly the type of model studied in Part 4.
+Pressure alone cannot distinguish good and defective welds at 30, 60 or 75 psi. There are no
+observed good welds at 10 and 20 psi to fit good-class limits at those settings. The next section
+compares sensors using the pooled data and the stated monitoring rules.
 
 ## 3.6 Part 3e — Which sensor is more useful?
 
@@ -326,26 +340,19 @@ pressure level, which is exactly the type of model studied in Part 4.
 | Power | `power_peak` / `power_std` / `power_mean` / `power_slope` | 8.59 / 7.84 / 7.79 / 4.80 |
 | Force | `a1` / `f1` / `f2` / `a2` | 10.30 / 2.64 / 0.74 / 0.54 |
 
-The **power signal is the more useful sensor for quality monitoring**, but the evidence has to
-be stated carefully, because the two criteria do not agree.
+For these runs, `power_peak` gave the lowest single-feature miss rate, while the force feature `a1`
+had the highest Fisher score. The two criteria measure different properties.
 
 * *Feature-level separability.* Three of the four power features reach FR1 + FR2 > 5
-  (8.59, 7.84, 7.79). For the force signal only the amplitude `a1` is informative (10.30 — the
-  single highest value in the table). Both peak frequencies have F < 3 in this dataset.
+  (8.59, 7.84, 7.79). For the force signal, the amplitude `a1` leads with 10.30. Both peak frequencies have F < 3 in this dataset.
   Most first peaks are near 20 kHz, while the second peaks represent several components.
 * *Accept/reject behaviour.* With ±3σ limits the lowest misdetection is on a power feature
-  (`power_peak`, 35.1 %), then `a1` (43.2 %), then `power_std` (62.2 %). So the power is better
-  "on average" (three usable features, best single limit), while the force is represented by one
-  very strong but solitary amplitude feature.
+  (`power_peak`, 35.1 %), then `a1` (43.2 %) and `power_std` (62.2 %).
 
-Power and force describe different aspects of the weld. The power trace measures electrical
-demand, and the force spectrum captures vibration at the sensor. Two restrictions apply.
-First, all three selected features correlate with the
-pressure at 0.956–0.986, so they are largely pressure proxies and the conclusion holds for this
-10–75 psi window, not for arbitrary welding conditions. Second, `power_std` is not a good
-stand-alone monitoring feature: it accepts all ten 20 psi cold welds. The recommended set-up is
-therefore `power_peak` and `a1` as the primary monitoring pair, with `power_std` used only in
-combination with the others.
+The selected features correlate with pressure at 0.956–0.986 across these runs. The observed ranking
+therefore applies to this mixture of pressures and the stated rules. Peak power is a candidate for
+monitoring, and the dominant force amplitude is a candidate for a combined rule. Their contribution
+at each pressure should be checked on new runs.
 
 # 4. Part 4 — Machine learning
 
@@ -356,7 +363,7 @@ combination with the others.
 the public UCI archive and stored in `data/part4/` (`Faults.NNA`, `Faults27x7_var`). The data
 set is published under **CC BY 4.0**, so reuse with attribution is permitted; we cite it as
 M. Buscema, S. Terzi and W. Tastle, *Steel Plates Faults*, UCI Machine Learning Repository,
-2010, doi:10.24432/C5J590.
+2010, doi:10.24432/C5J88N.
 
 **Process.** The data come from a hot-rolled steel-plate production line. Every plate leaving
 the mill is inspected by an automatic vision system: the surface image is segmented into
@@ -368,8 +375,8 @@ X/Y indices). The data set contains **1941 defect records** — one record per d
 region. The public documentation does not say how many distinct plates these records come from,
 so we avoid calling them "plates" in the results, and our unit of analysis is the defect record.
 
-**Features and labels.** The 27 columns of `Faults.NNA` are the features; the last seven
-columns are a one-hot encoding of the defect class: `Pastry` (158), `Z_Scratch` (190),
+**Features and labels.** The first 27 columns of `Faults.NNA` contain the features. The last seven
+columns encode one defect class per record: `Pastry` (158), `Z_Scratch` (190),
 `K_Scatch` (391), `Stains` (72), `Dirtiness` (55), `Bumps` (402) and `Other_Faults` (673). Each
 record carries exactly one label. **What we could not establish:** the public documentation does
 not state *how* the labels were produced (whether by human visual inspection, by an automatic
@@ -382,7 +389,7 @@ ground truth for the learning task, and the strongest statement we make about th
 
 The 1941 samples were split **once** into a stratified training set (70 %, 1358 samples) and a
 stratified test set (30 %, 583 samples) with a fixed random seed (`random_state = 0`).
-Stratification keeps the (highly unbalanced) class proportions identical in both sets, which
+Stratification keeps the (highly unbalanced) class proportions close in both sets, which
 matters because the smallest class has only 55 members; a plain random split could easily
 leave `Dirtiness`/`Stains` underrepresented in the test set and make the confusion matrices
 unreliable. The test set was touched only once, after all the tuning was finished; all model
@@ -397,10 +404,10 @@ no information from the test set leaks into the choices.
    square over within-class mean square) is computed on the **training data only**. A large F
    means the class means are far apart relative to the within-class scatter.
 2. *Correlation pruning.* The features are visited in decreasing order of F and a feature is
-   dropped when its absolute Pearson correlation with an already-retained feature exceeds 0.9.
-   This removes redundant descriptors of the same size effect (`Pixels_Areas`, `LogOfAreas`,
-   `X_Perimeter`, `Sum_of_Luminosity`, …) and one of the two complementary steel-type
-   indicators; on the full training set 27 → **21 features**.
+   dropped when its absolute Pearson correlation with an already-retained feature is at least 0.9.
+   On the full training set, this retains `Pixels_Areas` and `LogOfAreas`, removes `X_Perimeter`
+   and `Sum_of_Luminosity`, and keeps one of the two steel-type indicators. The feature count
+   drops from 27 to **21**.
 3. *Choice of k.* The number of features finally used (`k`, or "all" of the pruned set) is chosen
    by 5-fold cross-validation, for every classifier separately (the assignment allows different
    subsets per classifier).
@@ -411,9 +418,7 @@ are recomputed from scratch in every cross-validation fold, and again when the f
 refitted on the whole training set. This matters: an earlier version of this analysis ranked the
 features once on the complete training set and then cross-validated, which lets the validation
 folds influence the selected columns. With the transformer inside the pipeline that path is
-closed — in 3 of the 5 folds the retained column set differs from the one obtained on the full
-training set, so the leakage was real and not just theoretical. The test set never took part in
-either version.
+closed. Each fold fits its own retained feature set. The test set never took part in either version.
 
 **Justification.** A filter method was preferred to a wrapper because with 1941 samples and 27
 features a wrapper search is much more expensive and much more prone to overfitting the
@@ -422,7 +427,7 @@ guarantees that the retained features are not near-duplicates, which matters for
 distance-based classifier that would otherwise count the same size effect several times).
 Scaling and `SelectKBest` are fitted inside the pipeline, so no leakage occurs.
 
-![Cross-validated error curves: SVM vs number of retained features, KNN vs number of neighbours, SVM vs C, CART vs tree depth.](figs/p4_errors.png){width=95%}
+![Cross-validated error as one setting varies at a time. The SVM feature-count panel uses C = 10 and gamma = 0.05.](figs/p4_errors.png){width=95%}
 
 ## 4.4 Part 4b — Classifiers
 
@@ -443,7 +448,7 @@ features were searched jointly with `GridSearchCV` (5-fold stratified CV, accura
 | KNN | `n_neighbors` in  {3,5,7,9,11,15,21}, `weights` in  {uniform, distance} |
 | SVM | `C` in  {1,3,10,30}, `gamma` in  {scale, 0.02, 0.05, 0.1} |
 | CART | `max_depth` in  {5,7,9,12,None}, `min_samples_leaf` in  {1,3,5} |
-| all | `k` in  {6,8,10,12,15,20,21} |
+| All classifiers | `k` in {6, 8, 10, 12, 15, 18, "all"} |
 
 **Results**
 
@@ -453,12 +458,8 @@ features were searched jointly with `GridSearchCV` (5-fold stratified CV, accura
 | KNN | all (21) | k = 5, distance weights | 0.7239 | 0.7358 | 0.7681 |
 | CART | 15 | depth = unlimited, leaf = 3 | 0.7077 | 0.7015 | 0.7104 |
 
-"all" means "keep every feature that survived the in-fold correlation pruning" (21 columns on the
-full training set): SVM and KNN both end up there, CART stops at k = 15. The cross-validation
-curves in Fig. 4 flatten from k ≈ 18, so the selected option is the flat end of the curve rather
-than a lucky single k. CART's optimum sits on a plateau — with `min_samples_leaf = 3`, depths
-from 9 to unlimited score within 0.004 CV accuracy — so its test accuracy is the least stable of
-the three numbers in this table.
+"all" keeps every feature that survives correlation pruning in a given fold. The final refit
+on all training rows retains 21 features for SVM and KNN. CART uses 15.
 
 ## 4.5 Part 4c — Performance evaluation and recommendation
 
@@ -466,27 +467,20 @@ the three numbers in this table.
 
 ![Per-class F1 scores of the three classifiers.](figs/p4_f1.png){width=80%}
 
-**Reading the confusion matrices.** All three models handle `K_Scatch`, `Stains` and
-`Z_Scratch` well (F1 ≈ 0.85–0.95 for the SVM). The errors are concentrated in
-`Other_Faults` ↔ `Bumps` and `Pastry` ↔ `Other_Faults`: the catch-all class absorbs
-`Bumps`-like defects, and `Pastry` (only 47 test records) is frequently predicted as
-`Other_Faults`. This is a labelling problem as much as a modelling problem — the boundary
-between "some other fault" and a specific fault is a human judgement, so no classifier can
-recover it from the 27 image features.
+**Reading the confusion matrices.** For the SVM, the F1 scores of `K_Scatch`, `Stains` and
+`Z_Scratch` range from 0.85 to 0.93. Frequent errors include confusions between `Other_Faults`
+and `Bumps`, and predictions of `Other_Faults` for `Pastry` records. The dataset documentation
+leaves the causes of these confusions open.
 
-**Error plots.** The error curves show the expected behaviour: for the SVM, error decreases
-with the number of features up to k ≈ 20 and then flattens (more features no longer help, so
-the 21-feature pruned subset is enough); for the KNN the error has a flat minimum around
-k = 5 neighbours and grows for very small and very large k (variance vs bias); for the tree the
-error keeps decreasing up to depth ≈ 9–12 and then stops improving, and shallow trees
-underfit badly.
+**Error plots.** With C = 10 and gamma = 0.05, the SVM error declines as features are added and
+changes little between k = 15 and k = 18. The KNN curve with distance weighting reaches its
+minimum at five neighbours. The CART curve shown uses all features retained by pruning.
+The joint grid search selects the settings in the results table.
 
-**Best combination: SVM (RBF, C = 30, γ = 0.02) on all 21 pruned features**, with 77.2 %
-accuracy and 0.80 macro-F1 on the held-out test set. KNN is 3.6 points behind in accuracy but
-needs no training and is a good on-line baseline; the single CART tree is 7.0 points behind and is
-only worth keeping for its interpretability — it puts 28 % of the impurity reduction on
-`Log_X_Index`, then `Steel_Plate_Thickness` 12 %, `TypeOfSteel_A300` 10 % and `Pixels_Areas` 9 %.
-For deployment the SVM on the 21 features is therefore recommended.
+**Best combination.** The RBF SVM with C = 30 and gamma = 0.02 uses all 21 retained features
+and reaches 77.2 % accuracy and 0.802 macro-F1 on the held-out set. It leads KNN by 3.60
+percentage points and CART by 7.03 points. The fitted tree assigns its largest shares of
+impurity reduction to """ + tree_top + r""". We recommend the SVM for this dataset.
 
 **Is the SVM–KNN gap real?** A fold-to-fold comparison of cross-validation accuracy is not a valid
 test — the folds are not independent samples of the *difference*. We therefore compare the two
@@ -497,8 +491,8 @@ correctly by the SVM only and 31 by the KNN only, which gives p = 0.028. The SVM
 significant on this test split, but with 583 records a difference of this size is not
 established robustly enough to promise it on another line.
 
-**Limitations.** (i) The `Other_Faults` / `Bumps` confusion is intrinsic to the labels, and the
-labelling procedure itself is undocumented (Section 4.1).
+**Limitations.** (i) The model frequently confuses `Other_Faults` and `Bumps`. The
+labelling procedure is undocumented (Section 4.1).
 (ii) The data come from one production line and one steel family, so the classifier should be
 re-validated before being transferred to another line. (iii) The data set has no "good plate"
 class, so the task is *defect-type classification*, not pass/fail detection: a reject/accept
@@ -517,9 +511,7 @@ system would additionally need a one-class model or a labelled good sample.
 
 # Appendix A — `part3b.csv` (all 69 experiments)
 
-""" + appA1 + r"""
-
-""" + appA2 + r"""
+""" + appendix_a() + r"""
 
 # Appendix B — Data observations
 
@@ -539,8 +531,8 @@ system would additionally need a one-class model or a labelled good sample.
 # Appendix C — Sensitivity of the segmentation thresholds
 
 The segmentation uses two thresholds (5 % of the peak power and 0.15 of the maximum vibration
-envelope). To show that the choice is not critical, both were varied over a factor of 10 and
-the extracted segment lengths re-measured on all 69 runs:
+envelope). The power threshold ranges from 2 % to 20 %, and the force threshold from
+0.10 to 0.30. We re-measured the extracted segment lengths on all 69 runs:
 
 | Power threshold | segment length [s] (min / mean / max) | Force threshold | segment length [s] (min / mean / max) |
 |---|---|---|---|
@@ -549,20 +541,15 @@ the extracted segment lengths re-measured on all 69 runs:
 | 10 % | 0.262 / 0.270 / 0.276 | 0.20 | 0.223 / 0.293 / 0.303 |
 | 20 % | 0.256 / 0.263 / 0.272 | 0.30 | 0.155 / 0.283 / 0.298 |
 
-For the power signal the segment length shrinks monotonically with the threshold, because the
-threshold trims a growing part of the power ramp-up: relative to the 2 % setting the length drops
-by **3.9 %–7.6 % per run (mean 5.7 %)** at 20 %, and by 2.2 %–4.7 % at 10 %. The variation is
-therefore a few percent, not "less than 2 %", and it is a systematic shortening rather than
-noise. For the force signal the threshold must stay at or below about 0.15: at 0.30 the envelope
-of the weakest run falls below the threshold and the detected segment collapses to 0.155 s, so
-0.15 is the largest value that still captures the whole weld with a comfortable margin; between
-0.10 and 0.20 the mean force segment changes by only 2.4 %.
+Relative to the 2 % power threshold, the 20 % setting shortens the detected power segment
+by 3.9 %–7.6 % per run (mean 5.7 %). For the force signal, the shortest window at threshold
+0.30 is 0.155 s. At 0.20, the detected windows for runs 5 and 9 are 0.2235 s and 0.25085 s,
+shorter than the programmed 0.3 s. These short windows are obscured by the mean.
 
-The feature set was also rebuilt with two alternative threshold pairs (2 %/0.10 and 10 %/0.20)
-and the Fisher selection repeated. The top two features and their order are unchanged in all
-three settings (`a1` 9.36–10.30, `power_peak` 8.59); only the third place swaps between
-`power_std` and `power_mean`, which are themselves correlated at r = 0.99. The selection is
-therefore stable with respect to the preprocessing parameters.
+The feature set was rebuilt for two alternative power/force threshold pairs (2 %/0.10 and
+10 %/0.20). The first two Fisher ranks are unchanged (`a1` 9.36–10.30, `power_peak` 8.59).
+At 2 %/0.10, `power_mean` replaces `power_std` in third place. The first two ranks are stable
+over the tested settings, while the third depends on preprocessing.
 """
 
 report = report.replace("](figs/", "](build/figs/")
@@ -575,7 +562,6 @@ pdf = os.path.join(OUTDIR, "group_TBD_report.pdf")
 cmd = ["pandoc", MD, "-o", pdf,
        "--pdf-engine=xelatex",
        "-V", "mainfont=Times New Roman",
-       "-V", "CJKmainfont=PingFang SC",
        "-V", "colorlinks=true",
        "--resource-path", ROOT]
 subprocess.run(cmd, check=True, cwd=ROOT)

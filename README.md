@@ -18,7 +18,7 @@ Part 6 需评审：Group 6 / Group 9 / Group 11
   `build/`（可重建的中间产物）不入库。
 - 更新方式：`bash code/publish.sh`（已存在的分支会先 clone 再增量提交，可反复执行）。
 - 克隆后要跑分析：把课程给的 `Part3.zip` 解压到 `data/part3/`，UCI 数据放到 `data/part4/`，
-  然后 `bash code/build_all.sh`。
+  安装 Poppler（`pdfimages`）后运行 `bash code/build_all.sh`。
 
 ---
 
@@ -28,7 +28,7 @@ Part 6 需评审：Group 6 / Group 9 / Group 11
 |---|---|---|
 | 1 | [docs/00_项目详解.md](docs/00_项目详解.md) | **从零讲清这个 project 到底在干什么**（工艺→特征→统计→机器学习） |
 | 2 | [docs/01_任务书中文翻译.md](docs/01_任务书中文翻译.md) | 任务书全文中文翻译（评分点、交付要求） |
-| 3 | [submission/group1.pdf](submission/group1.pdf) | 最终报告（13 页，英文，就是交上去那份） |
+| 3 | [submission/group1.pdf](submission/group1.pdf) | 最终报告（英文） |
 | 4 | [docs/06_答辩问答.md](docs/06_答辩问答.md) | 19 个可能被问的问题 + 带数字的答案 |
 | 5 | [docs/05_视频讲稿.md](docs/05_视频讲稿.md) | 6 分钟视频逐页讲稿 + 3 人分工 |
 | 6 | [docs/07_完成情况报告.md](docs/07_完成情况报告.md) | 完成度自查 + 数据集位置 + 提交 checklist |
@@ -54,7 +54,7 @@ Projects/
 │   └── Project - ME 453 - Fall 2026.pdf   原始任务书
 │
 ├── submission/                ⭐ 交上去的东西都在这里
-│   ├── group1.pdf             书面报告（13 页，全英文）
+│   ├── group1.pdf             书面报告（全英文）
 │   ├── group1.ipynb           源码（Part 3 + Part 4，已执行，全英文）
 │   ├── group1_slides.pptx     视频用 12 页幻灯（设计稿，全英文）
 │   ├── part3b.csv             12 特征表（69×14）
@@ -114,8 +114,8 @@ Projects/
 
 1. **交付物（submission/ 里的四件）必须全英文**：报告 PDF、ipynb（含 markdown 与代码注释）、
    part3b.csv、幻灯。已用脚本逐字检查过 CJK 字符数为 0。其余文档（docs/）仍是中文，方便阅读。
-2. **视频三人均分**：Jiayang 0:00–1:55、Zhongrui 1:55–3:50、Gongzan 3:50–5:45、Jiayang 收尾 15 s，
-   详见 docs/05。
+2. **Part 4 视频三人均分**：Jiayang 0:00–2:00、Zhongrui 2:00–4:00、Gongzan 4:00–6:00。
+   详见 [视频讲稿](docs/05_视频讲稿.md)。
 
 ## 四、核心结论（背这些数字就够答辩）
 
@@ -124,10 +124,10 @@ Projects/
 - **特征**：12 个，A 组焊机记录 4 个 / B 组功率时域 4 个 / C 组力信号频域 4 个。
 - **选择**：Fisher 比 `F1+F2` 最大 → `a1` 10.30 > `power_peak` 8.59 > `power_std` 7.84。
 - **监测限**：Good 类 ±3σ；漏检 35.1%（`power_peak`）/ 43.2%（`a1`）/ 62.2%（`power_std`），样本内误报 0/32，逐一留出良品时 `power_peak` 和 `power_std` 各误报 Run 65（1/32）。
-- **为什么会漏**：30 psi 同时有 8 良品 2 冷焊、60 psi 有 3 良品 7 过焊；Hotelling T² 多变量限
-  漏检 37.8%，还不如最好的单变量（35.1%）→ 瓶颈是信息量。
-- **传感器**：功率更有效；力信号的主谱峰幅值 `a1` 的 Fisher 比之和最高，多数主峰在 20 kHz 附近。
-- **Part 4**：UCI 钢板缺陷 1941×27、7 类；分层 7:3（1358/583）；ANOVA F + |r|>0.9 剪枝 27→21；
+- **组合监测**：样本内，Hotelling T² 漏检 14/37（37.8%），三条单变量限任一越界报警漏检 11/37（29.7%），
+  峰值功率单独使用漏检 13/37（35.1%）。实际表现需在独立样本上按相同误报水平比较。
+- **传感器**：在本批样本中，峰值功率的单特征漏检率最低，力信号主谱峰幅值 `a1` 的 Fisher 比之和最高。
+- **Part 4**：UCI 钢板缺陷 1941×27、7 类；分层 7:3（1358/583）；ANOVA F + |r|≥0.9 剪枝 27→21；
   **SVM 77.2% / 宏 F1 0.802** > KNN 73.6% > CART 70.2%；差距 3.6 pp，精确 McNemar p = 0.028（显著）。
 
 ---

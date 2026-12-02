@@ -77,7 +77,6 @@ open(out_md, "w", encoding="utf-8").write(md)
 pdf = os.path.join(SUB, f"group{TAG}.pdf")
 subprocess.run(["pandoc", out_md, "-o", pdf, "--pdf-engine=xelatex",
                 "-V", "mainfont=Times New Roman",
-                "-V", "CJKmainfont=PingFang SC",
                 "-V", "colorlinks=true", "--resource-path", ROOT],
                check=True, cwd=ROOT)
 print("wrote", pdf)
