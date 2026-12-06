@@ -59,14 +59,13 @@ print(f"replaced blocks: part1={n1}, part5={n2}")
 old_note = ("The list above was sent to `sn29@illinois.edu` before the November 4 deadline, and the\n"
             "group number / peer-evaluation assignment returned by the TA is to be filled in here.")
 peer_txt = ", ".join(f"Group {g}" for g in peers) if peers else "(to be assigned)"
-new_note = ("The group was formed by e-mail to `sn29@illinois.edu` before the November 4 deadline; the TA\n"
-            f"assigned us **Group {group or '#'}**, and for Part 6 we peer-evaluate **{peer_txt}**.")
+new_note = (f"The TA assigned us **Group {group or '#'}**, and for Part 6 we peer-evaluate "
+            f"**{peer_txt}**.")
 md = md.replace(old_note, new_note)
 
-md = md.replace("Group # (to be assigned) — NetID jc152",
-                f"Group {group or '#'} — NetID jc152")
+md = md.replace("Group # (to be assigned) — NetID jc152", f"Group {group or '#'}")
 md = md.replace('author: "Group # (to be assigned) — NetID jc152"',
-                'author: "Group {0} — NetID jc152"'.format(group or "#"))
+                'author: "Group {0}"'.format(group or "#"))
 md = md.replace("(Fill in with the real names and adjust to what each member actually did.)",
                 "All members reviewed the final report; the 6-minute video is recorded separately "
                 "(see video_script) and is not part of this document.")

@@ -38,6 +38,7 @@ rsync -a --delete \
   --exclude '.DS_Store' \
   --exclude '__pycache__/' \
   --exclude '~$*' \
+  --exclude '*.mp4' \
   --exclude 'data/' \
   --exclude 'build/' \
   "$SRC"/ "$EXPORT"/

@@ -108,21 +108,23 @@ group number / peer-evaluation assignment returned by the TA is to be filled in 
 
 # 2. Part 2 — Understanding the ultrasonic welding process
 
-Ultrasonic metal welding is a solid-state joining process in which a sonotrode presses the
-workpieces together with a clamping force while a piezoelectric transducer excites them
-laterally at a frequency of about 20 kHz and a peak-to-peak amplitude of only a few tens of
-micrometres [1,2]. The relative sliding between the two faying surfaces ruptures the surface
-oxide layers and the asperities, so that virgin metal is brought into contact; the friction
-and the severe plastic deformation at the interface then raise the temperature well below the
-melting point and promote atomic diffusion, producing a bond in the solid state. Because no
-bulk melting occurs, the process is fast (typically 0.1–1 s), needs neither filler metal nor
-shielding gas, and is therefore widely used for copper and aluminium conductors such as
-battery tabs and wire harnesses [2]. Weld quality is governed mainly by the vibration
-amplitude, the clamping force, the weld time/energy and the surface condition of the parts,
-and it is normally verified by mechanical peel or tensile tests [3]. The strong coupling
-between these process parameters and the resulting bond strength is exactly why the
-electrical power and the force signals recorded during the weld carry information about the
-quality of the joint.
+Ultrasonic metal welding is a solid state process of jointing, which
+uses sonotrode to press the workpieces together. The piezoelectric
+excites them under a frequency of 20 kHz and a peak-to-peak amplitude of
+only a few tens of micrometers [1,2]. The relative sliding between the two
+surfaces destroys the oxide layers and asperities, so virgin metal is
+brought into contact. The friction and the severe plastic deformation at
+the interface raise the temperature to a level well below the melting
+point, and atomic diffusion is promoted, producing a bond in the solid
+state [1,2]. Because no bulk melting occurs, the process is fast (typically
+0.1--1 s), needs neither filler metal nor shielding gas, and is therefore
+widely used for copper and aluminium conductors such as battery tabs and
+wire harnesses [2]. Weld quality depends mainly on the vibration amplitude,
+the clamping force, the weld duration or energy and the surface condition
+of the parts, and it is normally verified by a mechanical peel or tensile
+test [3]. Exactly this coupling between the process parameters and the
+resulting bond is why the electrical power and the force signals recorded
+during the weld carry information about the quality of the joint.
 
 **References**
 
