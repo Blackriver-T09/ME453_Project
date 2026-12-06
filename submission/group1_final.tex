@@ -1,0 +1,1274 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\PassOptionsToPackage{dvipsnames,svgnames,x11names}{xcolor}
+\documentclass[
+  10pt,
+]{article}
+\usepackage{xcolor}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+  \setmainfont[]{Times New Roman}
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{longtable,booktabs,array}
+\newcounter{none} % for unnumbered tables
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\usepackage{graphicx}
+\makeatletter
+\newsavebox\pandoc@box
+\newcommand*\pandocbounded[1]{% scales image to fit in text height/width
+  \sbox\pandoc@box{#1}%
+  \Gscale@div\@tempa{\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}%
+  \Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}%
+  \ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi% select the smaller of both
+  \ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}%
+  \else\usebox{\pandoc@box}%
+  \fi%
+}
+% Set default figure placement to htbp
+\def\fps@figure{htbp}
+\makeatother
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+% fallback for those not using the hyperref driver hyperxmp:
+\makeatletter
+\@ifundefined{xmpquote}{\newcommand{\xmpquote}[1]{#1}}{}
+\makeatother
+\hypersetup{
+  pdftitle={ME 453 Fall 2026 --- Project Report},
+  pdfauthor={Group 1},
+  colorlinks=true,
+  linkcolor={Maroon},
+  filecolor={Maroon},
+  citecolor={Blue},
+  urlcolor={Blue},
+  pdfcreator={LaTeX via pandoc}}
+
+\title{ME 453 Fall 2026 --- Project Report}
+\usepackage{etoolbox}
+\makeatletter
+\providecommand{\subtitle}[1]{% add subtitle to \maketitle
+  \apptocmd{\@title}{\par {\large #1 \par}}{}{}
+}
+\makeatother
+\subtitle{Data Science in Manufacturing Quality Control}
+\author{Group 1}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{1. Part 1 --- Group members and peer-evaluation
+assignment}\label{part-1-group-members-and-peer-evaluation-assignment}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lll@{}}
+\toprule\noalign{}
+Name & NetID & Email \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Jiayang Chen & jc152 & jc152@illinois.edu \\
+Zhongrui Gong & zgong11 & zgong11@illinois.edu \\
+Gongzan Wei & gongzan2 & gongzan2@illinois.edu \\
+\end{longtable}
+}
+
+The TA assigned us \textbf{Group 1}, and for Part 6
+we peer-evaluate \textbf{Group 6, Group 9, Group 11}.
+
+\section{2. Part 2 --- Understanding the ultrasonic welding
+process}\label{part-2-understanding-the-ultrasonic-welding-process}
+
+Ultrasonic metal welding is a solid state process of jointing, which
+uses sonotrode to press the workpieces together. The piezoelectric
+excites them under a frequency of 20kHz and a peak-to-peak amplitude of
+only a few tens of micrometers {[}1,2{]}. The relative sliding between
+to surfaces will destroy the oxide layers and asperities. Thus, virgin
+metal is brought into contact. The friction and the severe plastic
+deformation at the surface will increase the temperature to an extend
+well below melting point. Atomic diffusion was promoted, generate a bond
+in solid state {[}1,2{]}. Because there is no bulk melting occurs, the
+process is fast (typically 0.1-1s), no need for filling metal nor gas,
+this process is widely implemented between copper and aluminum
+conductors such as battery tabs and wire harness {[}2{]}. Welding
+quality is highly depend on vibration amplitude, the clamping force and
+the welding duration or energy, and the surface condition of components.
+This is usually examined bye mechanical peel or tensile test {[}3{]}.
+Those process parameters and resulting strong bond is exactly why
+electric power and force signal carries the information of joint
+quality.
+
+\textbf{References}
+
+{[}1{]} S. Kumar, C. S. Wu, G. K. Padhy, W. Ding, \emph{Application of
+ultrasonic vibrations in welding and metal processing: A status review},
+Journal of Manufacturing Processes 26 (2017) 295--322.
+doi:10.1016/j.jmapro.2017.02.027
+
+{[}2{]} M. de Leon, H.-S. Shin, \emph{Review of the advancements in
+aluminum and copper ultrasonic welding in electric vehicles and
+superconductor applications}, Journal of Materials Processing Technology
+307 (2022) 117691. doi:10.1016/j.jmatprotec.2022.117691
+
+{[}3{]} X. M. Cheng, K. Yang, J. Wang, W. T. Xiao, S. S. Huang,
+\emph{Ultrasonic system and ultrasonic metal welding performance: A
+status review}, Journal of Manufacturing Processes 84 (2022) 1196--1216.
+doi:10.1016/j.jmapro.2022.10.067
+
+\section{3. Part 3 --- Learning to use the
+dataset}\label{part-3-learning-to-use-the-dataset}
+
+\subsection{3.1 Dataset overview}\label{dataset-overview}
+
+The \texttt{Part3.zip} archive contains 69 welding experiments (run
+numbers 2--70) performed at seven pressure levels (10, 20, 30, 40, 50,
+60 and 75 psi) with fixed amplitude (30 µm) and weld time (0.3 s). For
+every run the archive provides one power signal
+(\texttt{003\_PWD\_\#\#\#.TXT}, 2001 samples, 1 ms step, 0--2 s) and one
+force signal (\texttt{003\_DLC\_\#\#\#.TXT}, 160 001 samples, 0.01 ms
+step, 0--1.6 s), plus \texttt{WeldClassification.xls}, which records the
+pressure, energy, peak power, pre-height, height and peel-test load and
+assigns the run to one of three quality classes:
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}llll@{}}
+\toprule\noalign{}
+Class & Label in file & Meaning & Runs \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+1 & I & Cold weld (insufficient bond) & 21 \\
+2 & II & Excessive weld (over-welded) & 16 \\
+3 & III & Good weld & 32 \\
+\end{longtable}
+}
+
+\subsection{3.2 Part 3a --- Automatic extraction of the main-weld
+segment}\label{part-3a-automatic-extraction-of-the-main-weld-segment}
+
+\textbf{Physical reasoning.} The power delivered by the welder is
+essentially zero outside the weld, so the main-weld segment of a power
+signal is simply the longest interval in which the power stays above 5
+\% of its peak. The force signal is different: while the transducer is
+energised the horn vibrates at \textasciitilde20 kHz, which appears as a
+high-frequency ripple on the force trace, and the force trace contains
+two vibration bursts --- a short one right after contact (measured:
+0.18--0.24 s long, mean 0.20 s) and the actual weld (0.29--0.31 s,
+i.e.~the programmed 0.3 s). Because the horn retracts (force collapses)
+immediately after the weld, the main-weld segment is the \textbf{last}
+vibration burst.
+
+\textbf{Algorithm}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  High-pass the force signal by subtracting a 400-sample (4 ms) moving
+  average and take the moving average of its absolute value as the
+  vibration envelope \emph{e(t)}.
+\item
+  Threshold at 0.15·max \emph{e(t)}, merge bursts separated by less than
+  4 ms and discard bursts shorter than 0.15 s.
+\item
+  Take the start/end of the last remaining burst as the main-weld
+  boundaries; for the power signal take the start/end of the longest
+  above-threshold interval.
+\end{enumerate}
+
+The algorithm is implemented in the submitted notebook
+(\texttt{power\_main\_weld}, \texttt{force\_main\_weld}). Applied to all
+69 experiments it returns, for the power signals, a start between 0.018
+and 0.031 s and an end between 0.297 and 0.298 s (segment length
+0.267--0.280 s --- the 5 \% threshold trims the power ramp-up). The
+detected force segments last 0.291--0.307 s, close to the programmed 0.3
+s across the 10--75 psi range.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.92\linewidth,height=\textheight,keepaspectratio,alt={Main-weld segment detected automatically on a power signal (top) and a force signal (bottom), run 2. The dashed red lines are the detected boundaries.}]{group1_part2_assets/p3a_segments.png}
+\caption{Main-weld segment detected automatically on a power signal
+(top) and a force signal (bottom), run 2. The dashed red lines are the
+detected boundaries.}
+\end{figure}
+
+\subsection{3.3 Part 3b --- Feature
+generation}\label{part-3b-feature-generation}
+
+Twelve features were generated for every experiment; the full table is
+given in Appendix A and saved as \texttt{part3b.csv} in the requested
+column order (run, label, group A, group B, group C).
+
+\textbf{Group A --- process output signals (4 features).}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Feature
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Definition
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Relevance to quality
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{pressure} & Welding pressure set on the welder (psi) & Primary
+energy driver: low pressure → cold weld, high pressure → excessive
+weld \\
+\texttt{pre\_height} & Height of the stack before welding (mm) &
+Indicates part/stack thickness and seating \\
+\texttt{height} & Height after welding (mm) & Final collapse of the
+stack \\
+\texttt{height\_change} & \texttt{pre\_height\ −\ height} (mm) & Amount
+of material deformed/consolidated, i.e.~weld penetration \\
+\end{longtable}
+}
+
+\textbf{Group B --- time-domain features of the power signal (4
+features).}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Feature
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Definition
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Relevance to quality
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{power\_mean} & Mean power over the main-weld segment (W) &
+Average electrical power demand during the weld \\
+\texttt{power\_peak} & Maximum power over the segment (W) & Highest
+electrical power demand during the weld \\
+\texttt{power\_std} & Standard deviation of the power over the segment
+(W) & Overall power variation, including the ramp-up \\
+\texttt{power\_slope} & Slope of a straight line fitted to the power
+over the whole main-weld segment (W/s) & Linear trend of the power. All
+69 fits are positive, because the initial rise dominates the segment, so
+this is a trend measure and \textbf{not} a decay rate \\
+\end{longtable}
+}
+
+Integrating the power trace over the detected segment estimates
+electrical energy input for that interval (J). Peak timing varies: in
+run 69 the maximum occurs at 0.298 s, so linking the peak to early
+coupling would require separate evidence. The standard deviation and
+slope summarize the spread and trend of the trace. Features such as the
+power rise time, the peak-to-mean ratio, the coefficient of variation
+and the skewness were also computed during the exploratory analysis;
+they gave much lower Fisher ratios (≤ 4) and were not retained.
+
+\textbf{Group C --- frequency-domain features of the force signal (4
+features).}
+
+Force amplitudes use the recorded signal units because the supplied
+force files have no unit header or calibration. The main-weld segment is
+linearly detrended, mean-removed, Hann-windowed and transformed with an
+FFT (Δf ≈ 3.3 Hz). Frequencies below 100 Hz are excluded. The first peak
+is the global maximum of the spectrum; the second peak is the maximum
+after a ±2 kHz neighbourhood around the first peak has been blanked out
+(so that the same peak is not counted twice).
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Feature
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Definition
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Relevance to quality
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{f1}, \texttt{a1} & Frequency (Hz) and amplitude (recorded units)
+of the 1st peak & Dominant spectral component of the force signal during
+welding \\
+\texttt{f2}, \texttt{a2} & Frequency (Hz) and amplitude (recorded units)
+of the 2nd peak & Strongest component outside the masked band, commonly
+near 40 kHz \\
+\end{longtable}
+}
+
+The dominant peak is near the 20 kHz drive in 68 runs (19.958--20.059
+kHz). Run 67 has its dominant peak at 10.021 kHz and its second peak
+near 20 kHz. Eight other runs have their second peak near 10 kHz. The
+other 60 second peaks are near the 40 kHz harmonic. These spectra
+establish which components are present and their relative magnitudes.
+The cause of the 10 kHz component requires separate evidence.
+
+\textbf{Amplitude calibration.} The spectrum is computed on a
+Hann-windowed segment and scaled by 2/N, so \texttt{a1} and \texttt{a2}
+are \emph{windowed-spectrum amplitudes}: they are lower than the
+physical peak amplitude of the tone by the coherent gain of the window
+(≈0.5 for Hann). Compensating for it would roughly double
+\texttt{a1}/\texttt{a2}; the Fisher ranking, the selected features and
+the accept/reject counts are unaffected because they are invariant to a
+common scale factor. We keep the uncalibrated definition and name it
+explicitly rather than implying a calibration we did not perform.
+
+\subsection{3.4 Part 3c --- Feature selection with Fisher's
+ratio}\label{part-3c-feature-selection-with-fishers-ratio}
+
+Fisher's ratio for two classes is
+
+\[F=\frac{(\mu_1-\mu_2)^2}{\sigma_1^2+\sigma_2^2},\]
+
+computed for Good--Cold (FR1) and Good--Excessive (FR2) for all twelve
+features. The three features maximising FR1 + FR2 were selected.
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}llll@{}}
+\toprule\noalign{}
+Feature & FR(Good--Cold) & FR(Good--Excessive) & FR1 + FR2 \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+a1 & 7.10 & 3.20 & 10.30 \\
+power\_peak & 6.62 & 1.98 & 8.59 \\
+power\_std & 5.25 & 2.59 & 7.84 \\
+power\_mean & 5.41 & 2.37 & 7.79 \\
+pressure & 4.36 & 3.39 & 7.75 \\
+height\_change & 2.44 & 2.87 & 5.31 \\
+power\_slope & 2.41 & 2.39 & 4.80 \\
+height & 1.85 & 2.75 & 4.60 \\
+f1 & 2.58 & 0.06 & 2.64 \\
+pre\_height & 0.79 & 1.34 & 2.13 \\
+f2 & 0.03 & 0.71 & 0.74 \\
+a2 & 0.13 & 0.41 & 0.54 \\
+\end{longtable}
+}
+
+Selected: \textbf{\texttt{a1}}, \textbf{\texttt{power\_peak}} and
+\textbf{\texttt{power\_std}} (FR1 + FR2 = 10.30, 8.59 and 7.84). All
+three are strongly correlated with the welding pressure (r = 0.956 for
+\texttt{a1}, 0.976 for \texttt{power\_peak}, 0.986 for
+\texttt{power\_std}; \texttt{power\_peak} and \texttt{power\_std}
+correlate at 0.991), which is physically expected: the pressure sets the
+energy input, and the energy input sets both the power level and the
+vibration amplitude transmitted through the joint. Part 3e therefore
+states its conclusions for this pressure range (10--75 psi) rather than
+as a general law.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.7\linewidth,height=\textheight,keepaspectratio,alt={3D scatter of the three selected features.}]{group1_part2_assets/p3c_3d.png}
+\caption{3D scatter of the three selected features.}
+\end{figure}
+
+The three classes form three clusters along the \texttt{a1} axis; the
+Cold runs sit at low \texttt{a1}, \texttt{power\_peak} and
+\texttt{power\_std}, the Excessive runs at the opposite end, and the
+Good runs in between. The separation is clean for the low-pressure
+(cold) and high-pressure (excessive) extremes but the clusters touch in
+the middle of the range, where the class is not determined by the
+pressure alone.
+
+\subsection{3.5 Part 3d --- Control-chart-type monitoring
+limits}\label{part-3d-control-chart-type-monitoring-limits}
+
+\textbf{Determination of the limits.} The Good class is treated as the
+in-control process. For every selected feature the monitoring limits are
+the classical 3σ control limits of the Good class,
+
+\[LCL=\bar{x}_{good}-3s_{good},\qquad UCL=\bar{x}_{good}+3s_{good},\]
+
+with \(\bar x\) and \(s\) estimated from the 32 good runs. A weld is
+accepted when its feature value lies between LCL and UCL, and rejected
+(flagged) otherwise. A normal population with known parameters has a
+0.27 \% probability outside its true ±3σ limits. Here the estimates come
+from 32 parts, so the reported false-alarm counts describe the fitted
+sample. The relative standard error of \(s\) is about 13 \% under
+normality (1/√(2(n−1)) ≈ 0.127).
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1429}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Feature
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+LCL
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+UCL
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Missed / non-good
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Misdetection rate
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+False alarm / good
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+False-alarm rate
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+a1 & 0.08974 & 0.2833 & 16 / 37 & 43.2 \% & 0 / 32 & 0.0 \% \\
+power\_peak & 2018 & 4723 & 13 / 37 & 35.1 \% & 0 / 32 & 0.0 \% \\
+power\_std & 295.4 & 1032 & 23 / 37 & 62.2 \% & 0 / 32 & 0.0 \% \\
+\end{longtable}
+}
+
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=\textheight,keepaspectratio,alt={Histograms of the three classes for the three selected features, with the Good-class 3σ limits (dashed).}]{group1_part2_assets/p3d_hist.png}
+\caption{Histograms of the three classes for the three selected
+features, with the Good-class 3σ limits (dashed).}
+\end{figure}
+
+\newpage
+
+\textbf{Discussion.} The misdetection rate (bad welds accepted by the
+rule) ranges from 35.1 \% (\texttt{power\_peak}) to 62.2 \%
+(\texttt{power\_std}), and the three features fail on \emph{different}
+parts:
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Feature
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Cold accepted (missed)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Excessive accepted (missed)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Misdetection
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+False alarm
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{a1} & 2 / 21 & 14 / 16 & 16 / 37 = 43.2 \% & 0 / 32 \\
+\texttt{power\_peak} & 2 / 21 & 11 / 16 & 13 / 37 = 35.1 \% & 0 / 32 \\
+\texttt{power\_std} & 13 / 21 & 10 / 16 & 23 / 37 = 62.2 \% & 0 / 32 \\
+\end{longtable}
+}
+
+\texttt{a1} and \texttt{power\_peak} each miss 2/21 cold welds, both at
+30 psi. They miss 14/16 and 11/16 excessive welds, respectively.
+\texttt{power\_std} detects 6/16 excessive welds and misses the other
+10/16. It also misses 13/21 cold welds, including \textbf{all ten of the
+20 psi cold welds}. The results depend on both the feature and the
+defect class.
+
+The in-sample false-alarm count is 0/32 for each feature. In a
+leave-one-out check, limits fitted on 31 good welds are applied to the
+held-out good weld. The result is 0/32 for \texttt{a1} and 1/32 for both
+\texttt{power\_peak} and \texttt{power\_std}. Both flag run 65 at 75 psi
+(\texttt{power\_peak}: 4656 W \textgreater{} UCL 4503 W.
+\texttt{power\_std}: 1007 W \textgreater{} UCL 974 W).
+
+As an exploratory comparison, we computed Hotelling \(T^2\) from the
+three selected features, using the mean and covariance of the 32 good
+runs. At the large-sample chi-square threshold
+(\(\chi^2_{3,0.9973}=14.16\)), the rule flags 19/21 cold and 4/16
+excessive welds and no good welds. It misses 14/37 defects (37.8 \%). A
+second rule flags a weld whenever any of the original three univariate
+limits is crossed. Its miss count is 11/37 (29.7\%) with 0/32 false
+alarms in the fitted sample. The best single feature misses 13/37. These
+comparisons use the fitted sample. Future comparisons should use
+held-out welds and compare miss rates at the same false-alarm rate. For
+new independent observations, a Phase II \(F\) limit accounts for the
+estimated mean and covariance under multivariate normality (see
+\href{https://www.itl.nist.gov/div898/handbook/pmc/section5/pmc5434.htm}{NIST}).
+
+The grade distribution also varies with welding pressure:
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}llllllll@{}}
+\toprule\noalign{}
+Pressure {[}psi{]} & 10 & 20 & 30 & 40 & 50 & 60 & 75 \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Cold & 9 & 10 & 2 & -- & -- & -- & -- \\
+Good & -- & -- & 8 & 10 & 10 & 3 & 1 \\
+Excessive & -- & -- & -- & -- & -- & 7 & 9 \\
+\end{longtable}
+}
+
+Pressure alone cannot distinguish good and defective welds at 30, 60 or
+75 psi. There are no observed good welds at 10 and 20 psi to fit
+good-class limits at those settings. The next section compares sensors
+using the pooled data and the stated monitoring rules.
+
+\subsection{3.6 Part 3e --- Which sensor is more
+useful?}\label{part-3e-which-sensor-is-more-useful}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Sensor
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Features
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+FR1 + FR2
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Power & \texttt{power\_peak} / \texttt{power\_std} /
+\texttt{power\_mean} / \texttt{power\_slope} & 8.59 / 7.84 / 7.79 /
+4.80 \\
+Force & \texttt{a1} / \texttt{f1} / \texttt{f2} / \texttt{a2} & 10.30 /
+2.64 / 0.74 / 0.54 \\
+\end{longtable}
+}
+
+For these runs, \texttt{power\_peak} gave the lowest single-feature miss
+rate, while the force feature \texttt{a1} had the highest Fisher score.
+The two criteria measure different properties.
+
+\begin{itemize}
+\tightlist
+\item
+  \emph{Feature-level separability.} Three of the four power features
+  reach FR1 + FR2 \textgreater{} 5 (8.59, 7.84, 7.79). For the force
+  signal, the amplitude \texttt{a1} leads with 10.30. Both peak
+  frequencies have F \textless{} 3 in this dataset. Most first peaks are
+  near 20 kHz, while the second peaks represent several components.
+\item
+  \emph{Accept/reject behaviour.} With ±3σ limits the lowest
+  misdetection is on a power feature (\texttt{power\_peak}, 35.1 \%),
+  then \texttt{a1} (43.2 \%) and \texttt{power\_std} (62.2 \%).
+\end{itemize}
+
+The selected features correlate with pressure at 0.956--0.986 across
+these runs. The observed ranking therefore applies to this mixture of
+pressures and the stated rules. Peak power is a candidate for
+monitoring, and the dominant force amplitude is a candidate for a
+combined rule. Their contribution at each pressure should be checked on
+new runs.
+
+\section{4. Part 4 --- Machine learning}\label{part-4-machine-learning}
+
+\subsection{4.1 Dataset: provenance and
+labelling}\label{dataset-provenance-and-labelling}
+
+\textbf{Source.} UCI Machine Learning Repository, \emph{Steel Plates
+Faults} data set
+(\url{https://archive.ics.uci.edu/dataset/198/steel+plates+faults}),
+downloaded on 2026-11-03 from the public UCI archive and stored in
+\texttt{data/part4/} (\texttt{Faults.NNA}, \texttt{Faults27x7\_var}).
+The data set is published under \textbf{CC BY 4.0}, so reuse with
+attribution is permitted; we cite it as M. Buscema, S. Terzi and W.
+Tastle, \emph{Steel Plates Faults}, UCI Machine Learning Repository,
+2010, doi:10.24432/C5J88N.
+
+\textbf{Process.} The data come from a hot-rolled steel-plate production
+line. Every plate leaving the mill is inspected by an automatic vision
+system: the surface image is segmented into defect regions and 27
+geometric/luminometric descriptors of each region are computed ---
+bounding box (X/Y minimum and maximum), area in pixels, perimeters, sums
+and extrema of luminosity, length of the conveyer, steel type
+(A300/A400), plate thickness and nine shape indices (edges, empty,
+square, outside, orientation, luminosity, sigmoid of areas, log areas,
+log X/Y indices). The data set contains \textbf{1941 defect records} ---
+one record per detected defect region. The public documentation does not
+say how many distinct plates these records come from, so we avoid
+calling them ``plates'' in the results, and our unit of analysis is the
+defect record.
+
+\textbf{Features and labels.} The first 27 columns of
+\texttt{Faults.NNA} contain the features. The last seven columns encode
+one defect class per record: \texttt{Pastry} (158), \texttt{Z\_Scratch}
+(190), \texttt{K\_Scatch} (391), \texttt{Stains} (72),
+\texttt{Dirtiness} (55), \texttt{Bumps} (402) and \texttt{Other\_Faults}
+(673). Each record carries exactly one label. \textbf{What we could not
+establish:} the public documentation does not state \emph{how} the
+labels were produced (whether by human visual inspection, by an
+automatic classifier, or by both), nor who assigned them. The labels are
+therefore treated as given ground truth for the learning task, and the
+strongest statement we make about them is that \texttt{Other\_Faults} is
+a heterogeneous catch-all class. The classes are strongly unbalanced (55
+to 673 records), which also limits the accuracy that can be expected.
+
+\subsection{4.2 Train/test splitting}\label{traintest-splitting}
+
+The 1941 samples were split \textbf{once} into a stratified training set
+(70 \%, 1358 samples) and a stratified test set (30 \%, 583 samples)
+with a fixed random seed (\texttt{random\_state\ =\ 0}). Stratification
+keeps the (highly unbalanced) class proportions close in both sets,
+which matters because the smallest class has only 55 members; a plain
+random split could easily leave \texttt{Dirtiness}/\texttt{Stains}
+underrepresented in the test set and make the confusion matrices
+unreliable. The test set was touched only once, after all the tuning was
+finished; all model selection used \textbf{5-fold stratified
+cross-validation inside the training set only}, so that no information
+from the test set leaks into the choices.
+
+\subsection{4.3 Part 4a --- Feature
+selection}\label{part-4a-feature-selection}
+
+\textbf{Procedure (filter method, three steps).}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \emph{ANOVA F ranking.} For every feature the one-way ANOVA F
+  statistic (between-class mean square over within-class mean square) is
+  computed on the \textbf{training data only}. A large F means the class
+  means are far apart relative to the within-class scatter.
+\item
+  \emph{Correlation pruning.} The features are visited in decreasing
+  order of F and a feature is dropped when its absolute Pearson
+  correlation with an already-retained feature is at least 0.9. On the
+  full training set, this retains \texttt{Pixels\_Areas} and
+  \texttt{LogOfAreas}, removes \texttt{X\_Perimeter} and
+  \texttt{Sum\_of\_Luminosity}, and keeps one of the two steel-type
+  indicators. The feature count drops from 27 to \textbf{21}.
+\item
+  \emph{Choice of k.} The number of features finally used (\texttt{k},
+  or ``all'' of the pruned set) is chosen by 5-fold cross-validation,
+  for every classifier separately (the assignment allows different
+  subsets per classifier).
+\end{enumerate}
+
+\textbf{Where the selection is fitted.} Steps 1--2 are implemented as a
+small transformer (\texttt{CorrPrune}) that lives \emph{inside} the
+scikit-learn \texttt{Pipeline}, so the F ranking and the pruning are
+recomputed from scratch in every cross-validation fold, and again when
+the final model is refitted on the whole training set. This matters: an
+earlier version of this analysis ranked the features once on the
+complete training set and then cross-validated, which lets the
+validation folds influence the selected columns. With the transformer
+inside the pipeline that path is closed. Each fold fits its own retained
+feature set. The test set never took part in either version.
+
+\textbf{Justification.} A filter method was preferred to a wrapper
+because with 1941 samples and 27 features a wrapper search is much more
+expensive and much more prone to overfitting the validation folds; the F
+statistic is also directly readable and cheap, and the pruning step
+guarantees that the retained features are not near-duplicates, which
+matters for KNN (a distance-based classifier that would otherwise count
+the same size effect several times). Scaling and \texttt{SelectKBest}
+are fitted inside the pipeline, so no leakage occurs.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.95\linewidth,height=\textheight,keepaspectratio,alt={Cross-validated error as one setting varies at a time. The SVM feature-count panel uses C = 10 and gamma = 0.05.}]{group1_part2_assets/p4_errors.png}
+\caption{Cross-validated error as one setting varies at a time. The SVM
+feature-count panel uses C = 10 and gamma = 0.05.}
+\end{figure}
+
+\subsection{4.4 Part 4b --- Classifiers}\label{part-4b-classifiers}
+
+Three classifiers covered in the course were trained:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{KNN} --- \(k\) neighbours, uniform or distance weights
+  (non-parametric, local decision boundaries);
+\item
+  \textbf{SVM with an RBF kernel} --- maximum-margin classifier with a
+  Gaussian kernel (good at moderately non-linear, overlapping classes);
+\item
+  \textbf{CART decision tree} --- axis-aligned recursive partitioning
+  (highly interpretable, but a single tree has limited capacity).
+\end{itemize}
+
+All features are z-score standardised inside the pipeline.
+Hyper-parameters and the number of features were searched jointly with
+\texttt{GridSearchCV} (5-fold stratified CV, accuracy scoring):
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Classifier
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Search space
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+KNN & \texttt{n\_neighbors} in \{3,5,7,9,11,15,21\}, \texttt{weights} in
+\{uniform, distance\} \\
+SVM & \texttt{C} in \{1,3,10,30\}, \texttt{gamma} in \{scale, 0.02,
+0.05, 0.1\} \\
+CART & \texttt{max\_depth} in \{5,7,9,12,None\},
+\texttt{min\_samples\_leaf} in \{1,3,5\} \\
+All classifiers & \texttt{k} in \{6, 8, 10, 12, 15, 18, ``all''\} \\
+\end{longtable}
+}
+
+\textbf{Results}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Classifier
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Best k
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Best hyper-parameters
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+CV accuracy
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Test accuracy
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Test macro-F1
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+SVM (RBF) & all (21) & C = 30, γ = 0.02 & 0.7415 & \textbf{0.7719} &
+\textbf{0.8016} \\
+KNN & all (21) & k = 5, distance weights & 0.7239 & 0.7358 & 0.7681 \\
+CART & 15 & depth = unlimited, leaf = 3 & 0.7077 & 0.7015 & 0.7104 \\
+\end{longtable}
+}
+
+``all'' keeps every feature that survives correlation pruning in a given
+fold. The final refit on all training rows retains 21 features for SVM
+and KNN. CART uses 15.
+
+\subsection{4.5 Part 4c --- Performance evaluation and
+recommendation}\label{part-4c-performance-evaluation-and-recommendation}
+
+\begin{figure}
+\centering
+\includegraphics[width=1\linewidth,height=\textheight,keepaspectratio,alt={Confusion matrices on the test set (583 defect records).}]{group1_part2_assets/p4_confusion.png}
+\caption{Confusion matrices on the test set (583 defect records).}
+\end{figure}
+
+\begin{figure}
+\centering
+\includegraphics[width=0.8\linewidth,height=\textheight,keepaspectratio,alt={Per-class F1 scores of the three classifiers.}]{group1_part2_assets/p4_f1.png}
+\caption{Per-class F1 scores of the three classifiers.}
+\end{figure}
+
+\textbf{Reading the confusion matrices.} For the SVM, the F1 scores of
+\texttt{K\_Scatch}, \texttt{Stains} and \texttt{Z\_Scratch} range from
+0.85 to 0.93. Frequent errors include confusions between
+\texttt{Other\_Faults} and \texttt{Bumps}, and predictions of
+\texttt{Other\_Faults} for \texttt{Pastry} records. The dataset
+documentation leaves the causes of these confusions open.
+
+\textbf{Error plots.} With C = 10 and gamma = 0.05, the SVM error
+declines as features are added and changes little between k = 15 and k =
+18. The KNN curve with distance weighting reaches its minimum at five
+neighbours. The CART curve shown uses all features retained by pruning.
+The joint grid search selects the settings in the results table.
+
+\textbf{Best combination.} The RBF SVM with C = 30 and gamma = 0.02 uses
+all 21 retained features and reaches 77.2 \% accuracy and 0.802 macro-F1
+on the held-out set. It leads KNN by 3.60 percentage points and CART by
+7.03 points. The fitted tree assigns its largest shares of impurity
+reduction to \texttt{Log\_X\_Index} (22.8\%),
+\texttt{Steel\_Plate\_Thickness} (12.2\%), \texttt{Pixels\_Areas}
+(9.7\%), \texttt{TypeOfSteel\_A300} (9.2\%). We recommend the SVM for
+this dataset.
+
+\textbf{Is the SVM--KNN gap real?} A fold-to-fold comparison of
+cross-validation accuracy is not a valid test --- the folds are not
+independent samples of the \emph{difference}. We therefore compare the
+two models on the same 583 test records with an exact McNemar test: 52
+records are classified correctly by the SVM only and 31 by the KNN only,
+which gives p = 0.028. The SVM leads by \textbf{3.60 percentage points}
+on this split and the advantage is statistically significant at the 5 \%
+level. The honest caveat is narrower than ``the models are
+indistinguishable'': the gap is significant on this test split, but with
+583 records a difference of this size is not established robustly enough
+to promise it on another line.
+
+\textbf{Limitations.} (i) The model frequently confuses
+\texttt{Other\_Faults} and \texttt{Bumps}. The labelling procedure is
+undocumented (Section 4.1). (ii) The data come from one production line
+and one steel family, so the classifier should be re-validated before
+being transferred to another line. (iii) The data set has no ``good
+plate'' class, so the task is \emph{defect-type classification}, not
+pass/fail detection: a reject/accept system would additionally need a
+one-class model or a labelled good sample.
+
+\section{5. Part 5 --- Contribution
+statement}\label{part-5-contribution-statement}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Member
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Contribution
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Jiayang Chen & Part 3a: main-weld segmentation algorithm; Part 3b:
+time-domain features of the power signal; Part 4: data set, feature
+selection, three classifiers and performance analysis; notebook
+maintenance. \\
+Zhongrui Gong & Part 3b: frequency-domain features of the force signal;
+Part 3c: Fisher's ratio analysis and 3-D visualisation; Part 2:
+literature review. \\
+Gongzan Wei & Part 3d: monitoring limits and misdetection analysis; Part
+3e: sensor comparison; report assembly and video editing. \\
+\end{longtable}
+}
+
+All members reviewed the final report. Each member prepared the slides for their own presentation section. Individual contributions to the video are detailed in the video itself.
+
+\section{\texorpdfstring{Appendix A --- \texttt{part3b.csv} (all 69
+experiments)}{Appendix A --- part3b.csv (all 69 experiments)}}\label{appendix-a-part3b.csv-all-69-experiments}
+
+\subsection{Group A --- Process outputs}\label{group-a-process-outputs}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Run
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Label
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Pressure (psi)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Pre-height (mm)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Height (mm)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Change (mm)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+2 & Cold & 10 & 0.81 & 0.67 & 0.14 \\
+3 & Cold & 10 & 0.83 & 0.67 & 0.16 \\
+4 & Cold & 10 & 0.78 & 0.63 & 0.15 \\
+5 & Cold & 10 & 0.81 & 0.67 & 0.14 \\
+6 & Cold & 10 & 0.83 & 0.67 & 0.16 \\
+7 & Cold & 10 & 0.83 & 0.67 & 0.16 \\
+8 & Cold & 10 & 0.81 & 0.67 & 0.14 \\
+9 & Cold & 10 & 0.8 & 0.67 & 0.13 \\
+10 & Cold & 10 & 0.8 & 0.67 & 0.13 \\
+11 & Cold & 20 & 0.75 & 0.6 & 0.15 \\
+12 & Cold & 20 & 0.76 & 0.62 & 0.14 \\
+13 & Cold & 20 & 0.74 & 0.59 & 0.15 \\
+14 & Cold & 20 & 0.76 & 0.6 & 0.16 \\
+15 & Cold & 20 & 0.76 & 0.6 & 0.16 \\
+16 & Cold & 20 & 0.76 & 0.6 & 0.16 \\
+17 & Cold & 20 & 0.72 & 0.58 & 0.14 \\
+18 & Cold & 20 & 0.75 & 0.6 & 0.15 \\
+19 & Cold & 20 & 0.74 & 0.59 & 0.15 \\
+20 & Cold & 20 & 0.76 & 0.6 & 0.16 \\
+21 & Good & 30 & 0.79 & 0.63 & 0.16 \\
+22 & Cold & 30 & 0.79 & 0.63 & 0.16 \\
+23 & Good & 30 & 0.77 & 0.6 & 0.17 \\
+24 & Good & 30 & 0.78 & 0.63 & 0.15 \\
+25 & Good & 30 & 0.77 & 0.57 & 0.2 \\
+26 & Good & 30 & 0.78 & 0.61 & 0.17 \\
+27 & Good & 30 & 0.79 & 0.65 & 0.14 \\
+28 & Good & 30 & 0.79 & 0.6 & 0.19 \\
+29 & Good & 30 & 0.77 & 0.57 & 0.2 \\
+30 & Cold & 30 & 0.79 & 0.62 & 0.17 \\
+31 & Good & 40 & 0.74 & 0.57 & 0.17 \\
+32 & Good & 40 & 0.74 & 0.56 & 0.18 \\
+33 & Good & 40 & 0.74 & 0.56 & 0.18 \\
+34 & Good & 40 & 0.73 & 0.56 & 0.17 \\
+35 & Good & 40 & 0.76 & 0.56 & 0.2 \\
+36 & Good & 40 & 0.73 & 0.54 & 0.19 \\
+37 & Good & 40 & 0.74 & 0.56 & 0.18 \\
+38 & Good & 40 & 0.74 & 0.56 & 0.18 \\
+39 & Good & 40 & 0.73 & 0.56 & 0.17 \\
+40 & Good & 40 & 0.74 & 0.56 & 0.18 \\
+41 & Good & 50 & 0.69 & 0.51 & 0.18 \\
+42 & Good & 50 & 0.74 & 0.53 & 0.21 \\
+43 & Good & 50 & 0.74 & 0.55 & 0.19 \\
+44 & Good & 50 & 0.74 & 0.53 & 0.21 \\
+45 & Good & 50 & 0.74 & 0.53 & 0.21 \\
+46 & Good & 50 & 0.74 & 0.53 & 0.21 \\
+47 & Good & 50 & 0.73 & 0.53 & 0.2 \\
+48 & Good & 50 & 0.74 & 0.53 & 0.21 \\
+49 & Good & 50 & 0.71 & 0.51 & 0.2 \\
+50 & Good & 50 & 0.71 & 0.49 & 0.22 \\
+51 & Good & 60 & 0.72 & 0.48 & 0.24 \\
+52 & Good & 60 & 0.67 & 0.46 & 0.21 \\
+53 & Excessive & 60 & 0.68 & 0.46 & 0.22 \\
+54 & Excessive & 60 & 0.72 & 0.48 & 0.24 \\
+55 & Excessive & 60 & 0.74 & 0.48 & 0.26 \\
+56 & Good & 60 & 0.71 & 0.48 & 0.23 \\
+57 & Excessive & 60 & 0.72 & 0.49 & 0.23 \\
+58 & Excessive & 60 & 0.73 & 0.48 & 0.25 \\
+59 & Excessive & 60 & 0.74 & 0.52 & 0.22 \\
+60 & Excessive & 60 & 0.68 & 0.46 & 0.22 \\
+61 & Excessive & 75 & 0.68 & 0.38 & 0.3 \\
+62 & Excessive & 75 & 0.68 & 0.42 & 0.26 \\
+63 & Excessive & 75 & 0.64 & 0.4 & 0.24 \\
+64 & Excessive & 75 & 0.68 & 0.44 & 0.24 \\
+65 & Good & 75 & 0.68 & 0.44 & 0.24 \\
+66 & Excessive & 75 & 0.64 & 0.37 & 0.27 \\
+67 & Excessive & 75 & 0.68 & 0.4 & 0.28 \\
+68 & Excessive & 75 & 0.68 & 0.38 & 0.3 \\
+69 & Excessive & 75 & 0.68 & 0.44 & 0.24 \\
+70 & Excessive & 75 & 0.67 & 0.38 & 0.29 \\
+\end{longtable}
+}
+
+\subsection{Group B --- Power}\label{group-b-power}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}llllll@{}}
+\toprule\noalign{}
+Run & Label & Mean (W) & Peak (W) & SD (W) & Slope (W/s) \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+2 & Cold & 1144 & 1584 & 278 & 471.1 \\
+3 & Cold & 1260 & 1728 & 296 & 598.4 \\
+4 & Cold & 1242 & 1632 & 287.6 & 760.3 \\
+5 & Cold & 1207 & 1584 & 270.1 & 803.9 \\
+6 & Cold & 1202 & 1632 & 275.7 & 670.8 \\
+7 & Cold & 1235 & 1632 & 282.7 & 911.1 \\
+8 & Cold & 1187 & 1632 & 277 & 658.2 \\
+9 & Cold & 1189 & 1632 & 280.7 & 610.9 \\
+10 & Cold & 1217 & 1632 & 275.2 & 626.8 \\
+11 & Cold & 1611 & 2016 & 355.1 & 1398 \\
+12 & Cold & 1469 & 1824 & 345.3 & 1421 \\
+13 & Cold & 1460 & 1824 & 336.6 & 1766 \\
+14 & Cold & 1502 & 1872 & 347.6 & 1394 \\
+15 & Cold & 1587 & 2016 & 343.2 & 1209 \\
+16 & Cold & 1466 & 1824 & 336.2 & 1599 \\
+17 & Cold & 1502 & 1920 & 344.3 & 1589 \\
+18 & Cold & 1433 & 1872 & 339.5 & 1385 \\
+19 & Cold & 1470 & 1920 & 331.5 & 823.8 \\
+20 & Cold & 1511 & 1920 & 328.1 & 1234 \\
+21 & Good & 2216 & 2928 & 520.9 & 2179 \\
+22 & Cold & 2131 & 2736 & 537.7 & 2698 \\
+23 & Good & 2227 & 2832 & 551.4 & 2796 \\
+24 & Good & 2114 & 2976 & 521 & 1925 \\
+25 & Good & 2328 & 3024 & 550.9 & 2385 \\
+26 & Good & 2223 & 2880 & 537.2 & 2213 \\
+27 & Good & 2126 & 2736 & 540.6 & 2941 \\
+28 & Good & 2186 & 2784 & 549.5 & 2935 \\
+29 & Good & 2354 & 3024 & 544.2 & 2115 \\
+30 & Cold & 2354 & 3024 & 544.2 & 2115 \\
+31 & Good & 2394 & 3456 & 622.2 & 1958 \\
+32 & Good & 2421 & 3264 & 622.1 & 3325 \\
+33 & Good & 2432 & 3408 & 621.4 & 2819 \\
+34 & Good & 2352 & 3120 & 589.4 & 2929 \\
+35 & Good & 2557 & 3168 & 635.9 & 3804 \\
+36 & Good & 2269 & 3024 & 538.4 & 2520 \\
+37 & Good & 2048 & 2736 & 500.8 & 2283 \\
+38 & Good & 2258 & 2880 & 562.5 & 2978 \\
+39 & Good & 2530 & 3312 & 630.7 & 3524 \\
+40 & Good & 2507 & 3216 & 629.1 & 3093 \\
+41 & Good & 2856 & 3744 & 762.6 & 4500 \\
+42 & Good & 2888 & 3696 & 754.6 & 3995 \\
+43 & Good & 2684 & 3600 & 709.4 & 4410 \\
+44 & Good & 2796 & 3600 & 749.7 & 4412 \\
+45 & Good & 2855 & 3744 & 760.5 & 4542 \\
+46 & Good & 2779 & 3600 & 733 & 4803 \\
+47 & Good & 2922 & 3840 & 744.9 & 4423 \\
+48 & Good & 2839 & 3600 & 740.7 & 4374 \\
+49 & Good & 2868 & 3600 & 753.5 & 5087 \\
+50 & Good & 2865 & 3696 & 748.9 & 4667 \\
+51 & Good & 3223 & 3984 & 866.4 & 6288 \\
+52 & Good & 3032 & 3744 & 817.7 & 5805 \\
+53 & Excessive & 3124 & 4128 & 835 & 4907 \\
+54 & Excessive & 2994 & 3696 & 809.3 & 5585 \\
+55 & Excessive & 3256 & 4080 & 864.2 & 5515 \\
+56 & Good & 3133 & 3984 & 818.5 & 4721 \\
+57 & Excessive & 2839 & 3552 & 749.9 & 4929 \\
+58 & Excessive & 3191 & 3984 & 871.6 & 5815 \\
+59 & Excessive & 2818 & 3504 & 744.7 & 5562 \\
+60 & Excessive & 3154 & 3792 & 874.8 & 6747 \\
+61 & Excessive & 4140 & 4896 & 1046 & 8343 \\
+62 & Excessive & 3931 & 4704 & 1074 & 9122 \\
+63 & Excessive & 3556 & 4320 & 960.1 & 8336 \\
+64 & Excessive & 3798 & 4704 & 1024 & 9064 \\
+65 & Good & 3733 & 4656 & 1007 & 9430 \\
+66 & Excessive & 3982 & 4848 & 1065 & 9732 \\
+67 & Excessive & 4095 & 4896 & 1102 & 9191 \\
+68 & Excessive & 4083 & 4896 & 1060 & 8418 \\
+69 & Excessive & 3815 & 4512 & 949.4 & 7653 \\
+70 & Excessive & 4031 & 4848 & 1092 & 9521 \\
+\end{longtable}
+}
+
+\subsection{Group C --- Force spectrum}\label{group-c-force-spectrum}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1667}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Run
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Label
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+f1 (Hz)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+a1 (recorded units)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+f2 (Hz)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+a2 (recorded units)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+2 & Cold & 1.998e+04 & 0.02996 & 3.996e+04 & 0.01438 \\
+3 & Cold & 1.999e+04 & 0.02777 & 3.998e+04 & 0.01359 \\
+4 & Cold & 1.998e+04 & 0.02438 & 3.996e+04 & 0.01522 \\
+5 & Cold & 1.998e+04 & 0.02471 & 3.995e+04 & 0.01479 \\
+6 & Cold & 1.996e+04 & 0.02098 & 3.992e+04 & 0.01294 \\
+7 & Cold & 1.999e+04 & 0.02468 & 3.997e+04 & 0.01137 \\
+8 & Cold & 1.997e+04 & 0.03209 & 3.994e+04 & 0.01527 \\
+9 & Cold & 1.997e+04 & 0.03169 & 3.993e+04 & 0.01422 \\
+10 & Cold & 1.996e+04 & 0.02851 & 3.993e+04 & 0.01056 \\
+11 & Cold & 1.999e+04 & 0.06807 & 3.999e+04 & 0.01795 \\
+12 & Cold & 1.999e+04 & 0.0622 & 3.999e+04 & 0.01612 \\
+13 & Cold & 1.999e+04 & 0.05125 & 3.998e+04 & 0.0176 \\
+14 & Cold & 1.999e+04 & 0.05171 & 3.997e+04 & 0.01005 \\
+15 & Cold & 1.999e+04 & 0.06572 & 3.998e+04 & 0.01045 \\
+16 & Cold & 1.999e+04 & 0.0674 & 3.998e+04 & 0.01538 \\
+17 & Cold & 1.998e+04 & 0.06251 & 3.996e+04 & 0.01457 \\
+18 & Cold & 1.999e+04 & 0.08004 & 3.999e+04 & 0.01296 \\
+19 & Cold & 1.997e+04 & 0.03672 & 3.993e+04 & 0.00913 \\
+20 & Cold & 1.998e+04 & 0.06403 & 3.997e+04 & 0.01139 \\
+21 & Good & 2.003e+04 & 0.1547 & 4.006e+04 & 0.04452 \\
+22 & Cold & 2.002e+04 & 0.1499 & 4.004e+04 & 0.05162 \\
+23 & Good & 2.002e+04 & 0.1814 & 4.004e+04 & 0.04384 \\
+24 & Good & 2.002e+04 & 0.1635 & 4.003e+04 & 0.03466 \\
+25 & Good & 2.002e+04 & 0.1566 & 4.004e+04 & 0.0418 \\
+26 & Good & 2.002e+04 & 0.1705 & 4.003e+04 & 0.04918 \\
+27 & Good & 2.001e+04 & 0.1112 & 4.003e+04 & 0.02767 \\
+28 & Good & 2.001e+04 & 0.145 & 4.001e+04 & 0.05903 \\
+29 & Good & 2.002e+04 & 0.1552 & 4.004e+04 & 0.03465 \\
+30 & Cold & 2.002e+04 & 0.1552 & 4.004e+04 & 0.03465 \\
+31 & Good & 2.001e+04 & 0.178 & 4.002e+04 & 0.02575 \\
+32 & Good & 2.001e+04 & 0.1697 & 4.002e+04 & 0.01657 \\
+33 & Good & 2.001e+04 & 0.1901 & 4.001e+04 & 0.01882 \\
+34 & Good & 2.001e+04 & 0.1847 & 4.002e+04 & 0.0211 \\
+35 & Good & 2.001e+04 & 0.1637 & 4.001e+04 & 0.01614 \\
+36 & Good & 2e+04 & 0.1493 & 4e+04 & 0.02157 \\
+37 & Good & 2e+04 & 0.1639 & 4e+04 & 0.01796 \\
+38 & Good & 2e+04 & 0.1625 & 4e+04 & 0.01512 \\
+39 & Good & 2.001e+04 & 0.1558 & 4.002e+04 & 0.01562 \\
+40 & Good & 2.001e+04 & 0.189 & 4.002e+04 & 0.01299 \\
+41 & Good & 2.002e+04 & 0.2123 & 4.004e+04 & 0.01786 \\
+42 & Good & 2.002e+04 & 0.2001 & 4.005e+04 & 0.01123 \\
+43 & Good & 2.001e+04 & 0.2054 & 4.002e+04 & 0.01268 \\
+44 & Good & 2.002e+04 & 0.1963 & 4.004e+04 & 0.01443 \\
+45 & Good & 2.001e+04 & 0.2039 & 4.003e+04 & 0.01247 \\
+46 & Good & 2.001e+04 & 0.2136 & 4.002e+04 & 0.01514 \\
+47 & Good & 2.001e+04 & 0.2169 & 4.002e+04 & 0.01083 \\
+48 & Good & 2.001e+04 & 0.208 & 4.002e+04 & 0.01268 \\
+49 & Good & 2.001e+04 & 0.2053 & 4.002e+04 & 0.01299 \\
+50 & Good & 2.001e+04 & 0.2138 & 4.001e+04 & 0.01037 \\
+51 & Good & 2.002e+04 & 0.2096 & 4.004e+04 & 0.005634 \\
+52 & Good & 2.002e+04 & 0.2243 & 4.004e+04 & 0.004088 \\
+53 & Excessive & 2.002e+04 & 0.2539 & 4.003e+04 & 0.005801 \\
+54 & Excessive & 2.001e+04 & 0.2409 & 4.002e+04 & 0.004149 \\
+55 & Excessive & 2.001e+04 & 0.2455 & 4.001e+04 & 0.007265 \\
+56 & Good & 2.001e+04 & 0.2537 & 4.002e+04 & 0.01148 \\
+57 & Excessive & 2e+04 & 0.2315 & 4.001e+04 & 0.002771 \\
+58 & Excessive & 2.001e+04 & 0.2442 & 4.001e+04 & 0.006009 \\
+59 & Excessive & 2.001e+04 & 0.2255 & 4.001e+04 & 0.0134 \\
+60 & Excessive & 2.001e+04 & 0.2469 & 4.002e+04 & 0.006455 \\
+61 & Excessive & 2.006e+04 & 0.2384 & 1.003e+04 & 0.1156 \\
+62 & Excessive & 2.005e+04 & 0.2481 & 1.002e+04 & 0.07466 \\
+63 & Excessive & 2.003e+04 & 0.2812 & 1.002e+04 & 0.06322 \\
+64 & Excessive & 2.004e+04 & 0.296 & 4.009e+04 & 0.06242 \\
+65 & Good & 2.005e+04 & 0.2612 & 1.002e+04 & 0.07296 \\
+66 & Excessive & 2.005e+04 & 0.282 & 1.003e+04 & 0.1248 \\
+67 & Excessive & 1.002e+04 & 0.2518 & 2.004e+04 & 0.221 \\
+68 & Excessive & 2.003e+04 & 0.2699 & 1.001e+04 & 0.2292 \\
+69 & Excessive & 2.003e+04 & 0.2473 & 1.001e+04 & 0.08821 \\
+70 & Excessive & 2.003e+04 & 0.2916 & 1.002e+04 & 0.162 \\
+\end{longtable}
+}
+
+\section{Appendix B --- Data
+observations}\label{appendix-b-data-observations}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{69 runs, not 70.} The assignment states ten repetitions per
+  pressure level, but the label table contains 69 runs: the 10 psi level
+  has nine runs (run 1 is missing) while the other six levels have ten.
+\item
+  \textbf{Duplicated signals.} The power and force files of runs 29 and
+  30 are byte-identical (MD5 \texttt{36bd7e8d…} and \texttt{6229326b…}),
+  but the label table assigns run 29 to Good and run 30 to Cold. One of
+  the two labels is therefore wrong, or the signal of one run was saved
+  twice. The analysis keeps the labels as given (it is not our task to
+  correct the instructor's data), but this pair necessarily acts as
+  noise in every classifier of Part 3 and is a plausible part of the
+  residual overlap of the histograms in Fig. 3.
+\item
+  \textbf{Peak frequencies.} The dominant peak is near 20 kHz in 68 runs
+  (19.958--20.059 kHz). In run 67 the dominant peak is at 10.021 kHz and
+  the second is near 20 kHz. Eight other runs have a second peak near 10
+  kHz. The cause of the 10 kHz component remains unverified.
+\end{enumerate}
+
+\section{Appendix C --- Sensitivity of the segmentation
+thresholds}\label{appendix-c-sensitivity-of-the-segmentation-thresholds}
+
+The segmentation uses two thresholds (5 \% of the peak power and 0.15 of
+the maximum vibration envelope). The power threshold ranges from 2 \% to
+20 \%, and the force threshold from 0.10 to 0.30. We re-measured the
+extracted segment lengths on all 69 runs:
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Power threshold
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+segment length {[}s{]} (min / mean / max)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Force threshold
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+segment length {[}s{]} (min / mean / max)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+5 \% & 0.267 / 0.275 / 0.280 & 0.15 & 0.291 / 0.297 / 0.307 \\
+2 \% & 0.273 / 0.279 / 0.283 & 0.10 & 0.294 / 0.300 / 0.314 \\
+10 \% & 0.262 / 0.270 / 0.276 & 0.20 & 0.223 / 0.293 / 0.303 \\
+20 \% & 0.256 / 0.263 / 0.272 & 0.30 & 0.155 / 0.283 / 0.298 \\
+\end{longtable}
+}
+
+Relative to the 2 \% power threshold, the 20 \% setting shortens the
+detected power segment by 3.9 \%--7.6 \% per run (mean 5.7 \%). For the
+force signal, the shortest window at threshold 0.30 is 0.155 s. At 0.20,
+the detected windows for runs 5 and 9 are 0.2235 s and 0.25085 s,
+shorter than the programmed 0.3 s. These short windows are obscured by
+the mean.
+
+The feature set was rebuilt for two alternative power/force threshold
+pairs (2 \%/0.10 and 10 \%/0.20). The first two Fisher ranks are
+unchanged (\texttt{a1} 9.36--10.30, \texttt{power\_peak} 8.59). At 2
+\%/0.10, \texttt{power\_mean} replaces \texttt{power\_std} in third
+place. The first two ranks are stable over the tested settings, while
+the third depends on preprocessing.
+
+\end{document}
